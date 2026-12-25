@@ -41,6 +41,7 @@ export function buildRaceView(race: Race): RaceView {
       color: d.color,
       secondary,
       grid: d.grid,
+      finish: d.finish,
       trace: buildTrace(d.laps),
       pitIn: d.laps.map((l) => l.pit_in),
       pitOut: d.laps.map((l) => l.pit_out),

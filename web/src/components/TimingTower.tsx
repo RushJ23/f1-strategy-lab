@@ -50,6 +50,14 @@ export function TimingTower({ view, clock, selected, onSelect }: Props) {
               className={`tower-row${selected === driver.code ? " is-selected" : ""}${s.state === "out" ? " is-out" : ""}`}
               style={{ transform: `translateY(${(s.position - 1) * ROW}px)` }}
               onClick={() => onSelect(driver.code)}
+              role="button"
+              tabIndex={0}
+              aria-pressed={selected === driver.code}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                onSelect(driver.code);
+              }}
               title={`${driver.name} · ${driver.team}`}
             >
               <span className="pos">{s.position}</span>

@@ -8,6 +8,7 @@ import { loadIndex, loadRace } from "./lib/data";
 import { formatDate } from "./lib/format";
 import { makeShiftedGhost } from "./lib/ghost";
 import { useClock } from "./lib/hooks";
+import { endTime } from "./lib/timing";
 import { activeNeutralisation, buildRaceView, ghostCar, leaderLap, type RaceView } from "./lib/view";
 import type { Race, RaceIndexEntry, StrategyDraft } from "./types";
 
@@ -82,13 +83,17 @@ export function App() {
   const entry = view?.byCode.get(selected ?? "") ?? null;
   const sim = useMemo(() => (race && selected ? makeShiftedGhost(race, selected, shift) : null), [race, selected, shift]);
   const ghost = useMemo(() => (sim && entry ? ghostCar(sim, entry.car) : null), [sim, entry]);
+  // A ghost slower than the whole field finishes after the real race does.
+  useEffect(() => {
+    if (view) clock.setDuration(Math.max(view.duration, ghost ? endTime(ghost.trace) : 0));
+  }, [view, ghost, clock]);
   const draft: StrategyDraft | null = entry ? { driver: entry.driver.code, stints: sim?.stints ?? entry.driver.actual_strategy.stints } : null;
   const monteCarlo = useMemo(() => (entry && race ? sampleMonteCarlo(entry.driver, race.drivers.length) : null), [entry, race]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = e.target instanceof HTMLElement ? e.target.tagName : "";
-      if (/^(SELECT|TEXTAREA)$/.test(tag) || (e.target instanceof HTMLInputElement && e.target.type !== "checkbox")) return;
+      // Focused controls keep their own keys.
+      if (e.target instanceof Element && e.target.closest("button, input, select, textarea, [tabindex]")) return;
       if (e.code === "Space") {
         e.preventDefault();
         clock.toggle();

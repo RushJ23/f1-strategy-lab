@@ -58,6 +58,13 @@ export class PlaybackClock {
     this.emit();
   }
 
+  /** Extend or shrink the playable range without restarting. */
+  setDuration(duration: number): void {
+    this.duration = duration;
+    if (this.time > duration) this.time = duration;
+    this.emit();
+  }
+
   reset(duration: number): void {
     this.pause();
     this.duration = duration;

@@ -88,3 +88,31 @@ describe("placeholder ghost", () => {
     expect(makeShiftedGhost(race, "XXX", 5)).toBeNull();
   });
 });
+
+describe("review regressions", () => {
+  const load = (id: string) =>
+    parseRace(JSON.parse(readFileSync(new URL(`../../public/data/races/${id}.json`, import.meta.url), "utf8")));
+
+  it("never moves the first stop against the requested direction", () => {
+    for (const id of ["2023-9-austria", "2023-11-hungary", "2024-20-mexico"]) {
+      const race = load(id);
+      for (const d of race.drivers) {
+        const first = d.actual_strategy.stints[0]?.end_lap;
+        for (const shift of [-5, 0, 5]) {
+          const got = makeShiftedGhost(race, d.code, shift)?.stints?.[0]?.end_lap;
+          if (got === undefined || first === undefined) continue;
+          expect(Math.sign(got - first) * Math.sign(shift)).toBeGreaterThanOrEqual(0);
+          if (shift === 0) expect(got).toBe(first);
+        }
+      }
+    }
+  });
+
+  it("leaves laps after the second stop as raced", () => {
+    const race = load("2023-11-hungary");
+    const ver = race.drivers.find((d) => d.code === "VER")!;
+    const sim = makeShiftedGhost(race, "VER", 5)!;
+    const last = ver.laps.length - 1;
+    expect(sim.laps[last].time_s).toBe(ver.laps[last].time_s);
+  });
+});

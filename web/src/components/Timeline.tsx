@@ -2,6 +2,7 @@ import { useRef } from "react";
 import type { PlaybackClock } from "../lib/clock";
 import { formatClock } from "../lib/format";
 import { useClock } from "../lib/hooks";
+import { endTime } from "../lib/timing";
 import { leaderLap, type Car, type RaceView } from "../lib/view";
 
 interface Props {
@@ -18,7 +19,8 @@ const pitTimes = (car: Car): number[] => car.pitIn.flatMap((p, i) => (p ? [car.t
 export function Timeline({ view, clock, selected, ghost }: Props) {
   const { time, playing, speed } = useClock(clock, 30);
   const barRef = useRef<HTMLDivElement>(null);
-  const { duration, leader, race } = view;
+  const { leader, race } = view;
+  const duration = Math.max(view.duration, ghost ? endTime(ghost.trace) : 0);
   const pct = (t: number) => `${(100 * t) / duration}%`;
 
   const seekFromEvent = (e: React.PointerEvent) => {
@@ -85,7 +87,7 @@ export function Timeline({ view, clock, selected, ghost }: Props) {
       <div className="clock-readout">{formatClock(time)}</div>
       <div className="speeds" role="group" aria-label="Playback speed">
         {SPEEDS.map((s) => (
-          <button key={s} className={s === speed ? "is-on" : ""} onClick={() => clock.setSpeed(s)}>
+          <button key={s} className={s === speed ? "is-on" : ""} onClick={() => clock.setSpeed(s)} onMouseUp={(e) => e.currentTarget.blur()}>
             {s}x
           </button>
         ))}

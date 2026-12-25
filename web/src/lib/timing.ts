@@ -72,6 +72,8 @@ export interface StandingInput {
   code: string;
   trace: Trace;
   grid: number;
+  /** Official classified position, used once cars have finished (it includes penalties). */
+  finish?: number | null;
 }
 
 export interface Standing {
@@ -105,6 +107,9 @@ export function computeStandings(cars: StandingInput[], t: number): Standing[] {
   rows.sort(
     (a, b) =>
       Number(a.state === "out") - Number(b.state === "out") ||
+      (a.state === "finished" && b.state === "finished" && a.car.finish && b.car.finish
+        ? a.car.finish - b.car.finish
+        : 0) ||
       b.progress - a.progress ||
       (a.state !== "running" && b.state !== "running" ? a.end - b.end : 0) ||
       a.car.grid - b.car.grid,

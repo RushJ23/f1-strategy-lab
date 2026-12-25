@@ -44,7 +44,6 @@ interface GhostProps {
 export function GhostPanel({ view, clock, driver, real, sim, ghost, shift, onShift }: GhostProps) {
   const { time } = useClock(clock, 20);
   const total = view.race.total_laps;
-  const lapProgress = Math.max(progressAt(real.trace, time), ghost ? progressAt(ghost.trace, time) : 0);
   const delta = ghost ? signedDelta(real.trace, ghost.trace, time) : 0;
   const started = time > 0 && real.trace.laps > 0;
   const posAt = (laps: { position: number }[], car: Car) => {
@@ -83,8 +82,8 @@ export function GhostPanel({ view, clock, driver, real, sim, ghost, shift, onShi
               <button onClick={() => onShift(shift + 1)} disabled={shift >= 15} aria-label="Stop one lap later">+</button>
             </div>
           </div>
-          <StintBar label="Real" stints={driver.actual_strategy.stints} totalLaps={total} lap={lapProgress} />
-          <StintBar label="Ghost" stints={sim.stints ?? []} totalLaps={total} lap={lapProgress} />
+          <StintBar label="Real" stints={driver.actual_strategy.stints} totalLaps={total} lap={progressAt(real.trace, time)} />
+          <StintBar label="Ghost" stints={sim.stints ?? []} totalLaps={total} lap={progressAt(ghost.trace, time)} />
           <p className="hint">
             The ghost follows a made-up lap-time trace (real laps with the first stop moved). The simulator replaces it in M1b.
           </p>

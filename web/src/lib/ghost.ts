@@ -32,7 +32,8 @@ export function makeShiftedGhost(race: Race, code: string, shift: number): SimRe
   const p = stints[0].end_lap; // real in-lap
   const latest = Math.min(stints[1].end_lap, n) - 2;
   const q = Math.min(Math.max(p + shift, 2), latest);
-  if (q === p || p + 1 > n || latest < 2) return asRaced();
+  // Clamping must never turn "later" into "earlier" (or move an unshifted stop).
+  if ((q - p) * shift <= 0 || p + 1 > n || latest < 2) return asRaced();
   const moved = q - p;
 
   const neutral = new Set<number>();
@@ -55,7 +56,7 @@ export function makeShiftedGhost(race: Race, code: string, shift: number): SimRe
     else if (k === q + 1) time = neutral.has(k) ? withoutStop(k) + outLapCost : outLap;
     else if (moved > 0 && k >= p && k < q) time = neutral.has(k) ? withoutStop(k) : oldPace + DEG_S_PER_LAP * (k - p + 1);
     else if (moved < 0 && k > q + 1 && k <= p + 1) time = neutral.has(k) ? withoutStop(k) : newPace + DEG_S_PER_LAP * (k - q - 2);
-    else if (k > Math.max(p, q) + 1 && !r.pit_in && !r.pit_out) time = r.time_s - DEG_S_PER_LAP * moved;
+    else if (k > Math.max(p, q) + 1 && k <= stints[1].end_lap && !r.pit_in && !r.pit_out) time = r.time_s - DEG_S_PER_LAP * moved;
     return {
       lap: k,
       time_s: time,
