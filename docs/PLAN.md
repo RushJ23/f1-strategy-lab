@@ -21,7 +21,7 @@ strategies) and models the field (traffic, overtaking difficulty, SC), plus grea
 | M0 | Feasibility spike: ingest + fit + sim + validation harness (go/kill) | done (GO) | 72443327 | #2 |
 | M1a | Web shell: race picker, track map + real/ghost car animation from mock/real export JSON | done, live | 544f083e | #1 |
 | M1b | TS sim port (Web Worker), strategy editor, MC results panel, deploy | done | 648e7a3c | #3 |
-| M2 | Honest ghost, famous what-ifs gallery, README GIF, LinkedIn storyboard | running | 648e7a3c | |
+| M2 | Honest ghost, famous what-ifs gallery, README GIF, LinkedIn storyboard | done, live | 648e7a3c | #4 |
 
 ## M0 go/kill criteria (finalised)
 Evaluate on >= 8 dry races from 2023-2024 (e.g. Bahrain 23, Saudi 23, Spain 23, Austria 23, Hungary 23, Abu Dhabi 23,
@@ -59,3 +59,4 @@ Classified finishers only (exclude DNFs from scoring; DNFs are kept in the sim a
   **distributions**, and what-ifs start from the decision lap. Independent review (Devin 9324b406): metrics reproduce exactly,
   no leakage found; one blocking bug (an empty SC schedule replays the real SCs) sent back for a fix.
 - 2026-12-25: GitHub Pages enabled (workflow build). Live: https://rushj23.github.io/f1-strategy-lab/ (site is public; repo stays private).
+- 2026-12-25: v1 live. 14 races, 7 gallery what-ifs. Known gaps: rivals don't react, no browser e2e in CI, demo.mp4 is a choppy rough cut.
