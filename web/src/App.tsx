@@ -51,7 +51,7 @@ export function App() {
       .then((entries) => {
         setIndex(entries);
         const wanted = new URLSearchParams(location.search).get("race");
-        const start = entries.find((e) => e.id === wanted) ?? entries.find((e) => e.id.includes("hungary")) ?? entries[0];
+        const start = entries.find((e) => e.id === wanted) ?? entries.find((e) => e.id.includes("hungar")) ?? entries[0];
         if (start) setRaceId(start.id);
         else setError("No races found in data/races/index.json");
       })

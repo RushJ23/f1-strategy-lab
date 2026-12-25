@@ -73,6 +73,36 @@ export interface OrientedTrack {
 }
 
 /**
+ * Stand-in pit lane for data without one: a lane parallel to the start/finish straight,
+ * on the infield side, joining the racing line at both ends.
+ */
+export function syntheticPitLane(outline: Path, span = 0.045, offset = 0.02): Path {
+  const n = 40;
+  const wrap = (f: number) => ((f % 1) + 1) % 1;
+  const cx = outline.pts.reduce((sum, p) => sum + p[0], 0) / outline.pts.length;
+  const cy = outline.pts.reduce((sum, p) => sum + p[1], 0) / outline.pts.length;
+  const normal = (f: number): Point => {
+    const a = pointAt(outline, wrap(f - 0.002));
+    const b = pointAt(outline, wrap(f + 0.002));
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
+  };
+  const start = pointAt(outline, 0);
+  const n0 = normal(0);
+  const side = n0[0] * (cx - start[0]) + n0[1] * (cy - start[1]) >= 0 ? 1 : -1;
+  const pts: Point[] = [];
+  for (let i = 0; i <= n; i++) {
+    const f = -span + (2 * span * i) / n;
+    const ramp = Math.min(1, Math.min(i, n - i) / 6);
+    const d = side * offset * ramp * ramp * (3 - 2 * ramp);
+    const p = pointAt(outline, wrap(f));
+    const nv = normal(f);
+    pts.push([p[0] + nv[0] * d, p[1] + nv[1] * d]);
+  }
+  return buildPath(pts, false);
+}
+
+/**
  * Screen-space track: applies rotation_deg (counter-clockwise, y up), flips y for the screen
  * and moves the result to the origin. The outline stays arc-length parametrised from the finish line.
  */
@@ -91,7 +121,7 @@ export function orientTrack(track: Track): OrientedTrack {
   const shift = (p: Point): Point => [p[0] - minX, p[1] - minY];
 
   const outline = buildPath(rawOutline.map(shift), true);
-  const pitLane = rawPit ? buildPath(rawPit.map(shift), false) : null;
+  const pitLane = rawPit ? buildPath(rawPit.map(shift), false) : syntheticPitLane(outline);
   let pitEntry = 0.95;
   let pitExit = 0.05;
   let pitLine = 0.5;

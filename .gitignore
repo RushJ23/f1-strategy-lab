@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .env
 .DS_Store
-web/scripts/.cache/
+.cache/
+*.egg-info/
 node_modules/
 web/dist/

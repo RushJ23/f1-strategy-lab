@@ -69,3 +69,22 @@ describe("orientTrack", () => {
     expect(t.pitLine).toBeCloseTo(0.5);
   });
 });
+
+describe("stand-in pit lane", () => {
+  it("is used when the data has no pit lane, and spans the finish line", () => {
+    // Start the lap mid-way along the bottom edge.
+    const t = orientTrack({ outline: [[0.5, 0], [1, 0], [1, 1], [0, 1], [0, 0]], rotation_deg: 0, sector_marks: [] });
+    expect(t.pitLane).not.toBeNull();
+    expect(t.pitEntry).toBeGreaterThan(0.9);
+    expect(t.pitExit).toBeLessThan(0.1);
+    const mid = pointAt(t.pitLane!, t.pitLine);
+    const start = t.outline.pts[0];
+    // Beside the finish line, on the infield side, and joined to the racing line at both ends.
+    expect(Math.abs(mid[0] - start[0])).toBeLessThan(0.01);
+    expect(Math.abs(mid[1] - 0.5)).toBeLessThan(Math.abs(start[1] - 0.5));
+    expect(projectFraction(t.outline, t.pitLane!.pts[0])).toBeCloseTo(t.pitEntry);
+    const first = t.pitLane!.pts[0];
+    const onLine = pointAt(t.outline, t.pitEntry);
+    expect(Math.hypot(first[0] - onLine[0], first[1] - onLine[1])).toBeLessThan(1e-6);
+  });
+});
