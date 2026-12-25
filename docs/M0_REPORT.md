@@ -234,3 +234,174 @@ Suggested follow-ups: simulate from the real state at the decision lap by defaul
 `history`, and it removes lap-1 and early-race error from every what-if); per-stint pace drift; penalties and slow
 stops as optional inputs; fit SC/VSC rates per track from several seasons; validate generated safety cars; add wet
 races only after an intermediate/wet crossover model exists.
+
+## Unseen-race test (Dec 2026)
+
+Three races that were not in the app and were never used while building or checking the model: 2024 Japan (round 4),
+2024 Netherlands (round 15) and 2025 Hungary (round 14, picked as a dry 2025 race with a real one-stop against
+two-stop split at the front). Nothing in the model, the fit or the simulator was changed for them.
+
+```
+uv run python -m f1sim validate --races 2024-4,2024-15,2025-14 --json val.json   # 500 runs per race and variant
+```
+
+Each cell is median finishing-position error / Spearman rho / median top-10 gap error. Targets: ≤ 1.5, ≥ 0.80,
+≤ 10 s. **Bold** marks a missed target. "Race-fit pace" and "first-half pace" are the two modes of the main table
+above; "first-half refit" is the stricter guard where the whole model is fitted on first-half laps.
+
+| Race | Race-fit pace | First-half pace (out of sample) | First-half refit |
+|---|---|---|---|
+| 2024 Japan | 1.0 / 0.94 / 5.6 s | 1.0 / 0.93 / 7.3 s | 1.0 / 0.96 / 9.7 s |
+| 2024 Netherlands | 1.0 / 0.98 / 4.1 s | 1.0 / 0.98 / **15.4 s** | 1.0 / 0.98 / **14.5 s** |
+| 2025 Hungary | **2.0** / 0.89 / 4.5 s | **2.0** / 0.84 / 3.3 s | 1.0 / 0.82 / 3.0 s |
+| Pooled (3 races) | 1.0 / 0.94 / 4.7 s | 1.0 / 0.92 / 7.7 s | 1.0 / 0.92 / 7.6 s |
+
+Pooled, all three variants meet the criteria. Per race, two do not: Hungary 2025 misses the position target in both
+required modes, and the Netherlands misses the gap target once pace is taken from the first half only.
+
+What went wrong, without fixing it:
+- **Hungary 2025, positions.** With race-fit pace the model puts Antonelli 3rd (really 10th), Leclerc 7th (really
+  4th) and Verstappen 12th (really 9th). A likely cause, not checked further: Antonelli and Hamilton spent most of the race in traffic, so their few
+  clean-air laps flatter them, and Leclerc lost pace in his last stint, which a single per-driver pace cannot
+  represent. With first-half pace the errors move to other drivers (Antonelli 15th, Hadjar 17th, Hamilton 18th,
+  Colapinto 11th instead of 18th). The top two are right in both modes. Rho stays above 0.80.
+- **Netherlands, gaps.** The order is nearly exact (rho 0.98), but with first-half pace the top-10 gaps to the
+  winner are off by 15 s. The likely cause is the same as in the M0 leakage guard: pace differences in the second half that first-half laps do not show.
+- **Japan, red flag.** The race was red-flagged on lap 1 (Ricciardo/Albon) and restarted from the grid. The ingest
+  records it as one RED lap, lap 2 is 1,711 s long, and the simulator replays it as a neutralised lap. It ran
+  without changes, so no substitute race was needed. Three cars do not finish (RIC, ALB, ZHO) and are excluded from
+  the table as in the other races.
+
+### Per-driver finishing positions (predicted = rank of mean simulated finish)
+
+**2024 Japanese GP (Suzuka)**
+
+| Driver | Real | Race-fit pace | First-half pace | First-half refit |
+|---|---:|---:|---:|---:|
+| VER | 1 | 1 | 1 | 1 |
+| PER | 2 | 3 | 4 | 3 |
+| SAI | 3 | 5 | 6 | 5 |
+| LEC | 4 | 2 | 2 | 2 |
+| NOR | 5 | 4 | 3 | 4 |
+| ALO | 6 | 9 | 9 | 9 |
+| RUS | 7 | 7 | 7 | 6 |
+| PIA | 8 | 6 | 5 | 7 |
+| HAM | 9 | 8 | 8 | 8 |
+| TSU | 10 | 11 | 11 | 11 |
+| HUL | 11 | 12 | 10 | 10 |
+| STR | 12 | 14 | 13 | 12 |
+| MAG | 13 | 13 | 14 | 14 |
+| BOT | 14 | 10 | 12 | 13 |
+| OCO | 15 | 16 | 16 | 16 |
+| GAS | 16 | 17 | 17 | 17 |
+| SAR | 17 | 15 | 15 | 15 |
+
+**2024 Dutch GP (Zandvoort)**
+
+| Driver | Real | Race-fit pace | First-half pace | First-half refit |
+|---|---:|---:|---:|---:|
+| NOR | 1 | 1 | 1 | 1 |
+| VER | 2 | 2 | 2 | 3 |
+| LEC | 3 | 4 | 5 | 5 |
+| PIA | 4 | 3 | 3 | 2 |
+| SAI | 5 | 6 | 6 | 6 |
+| PER | 6 | 5 | 4 | 4 |
+| RUS | 7 | 8 | 8 | 8 |
+| HAM | 8 | 7 | 7 | 7 |
+| GAS | 9 | 11 | 9 | 9 |
+| ALO | 10 | 10 | 10 | 10 |
+| HUL | 11 | 9 | 11 | 11 |
+| RIC | 12 | 13 | 13 | 12 |
+| STR | 13 | 12 | 12 | 13 |
+| ALB | 14 | 15 | 15 | 14 |
+| OCO | 15 | 14 | 16 | 16 |
+| SAR | 16 | 16 | 14 | 15 |
+| TSU | 17 | 18 | 18 | 18 |
+| MAG | 18 | 17 | 17 | 17 |
+| BOT | 19 | 19 | 19 | 19 |
+| ZHO | 20 | 20 | 20 | 20 |
+
+**2025 Hungarian GP (Hungaroring)**
+
+| Driver | Real | Race-fit pace | First-half pace | First-half refit |
+|---|---:|---:|---:|---:|
+| NOR | 1 | 1 | 1 | 2 |
+| PIA | 2 | 2 | 2 | 3 |
+| RUS | 3 | 4 | 4 | 4 |
+| LEC | 4 | 7 | 3 | 1 |
+| ALO | 5 | 6 | 5 | 5 |
+| BOR | 6 | 9 | 7 | 7 |
+| STR | 7 | 5 | 6 | 6 |
+| LAW | 8 | 10 | 9 | 8 |
+| VER | 9 | 12 | 8 | 9 |
+| ANT | 10 | 3 | 15 | 16 |
+| HAD | 11 | 8 | 17 | 14 |
+| HAM | 12 | 11 | 18 | 18 |
+| HUL | 13 | 13 | 10 | 10 |
+| SAI | 14 | 16 | 12 | 13 |
+| ALB | 15 | 15 | 13 | 15 |
+| OCO | 16 | 17 | 14 | 17 |
+| TSU | 17 | 19 | 19 | 19 |
+| COL | 18 | 14 | 11 | 11 |
+| GAS | 19 | 18 | 16 | 12 |
+
+### One real strategy call per race (1,000 paired runs, race-fit model, real safety cars)
+
+Commands (the last column of the table repeats them with the first-half-refit model as a robustness check):
+
+```
+uv run python -m f1sim whatif 2024-4  --driver LEC --stints "MEDIUM:1-1,MEDIUM:2-15,MEDIUM:16-36,HARD:37-53" --runs 1000 --from-lap 3
+uv run python -m f1sim whatif 2024-15 --driver PIA --stints "MEDIUM:1-25,HARD:26-72" --runs 1000 --from-lap 23
+uv run python -m f1sim whatif 2025-14 --driver NOR --stints "MEDIUM:1-20,HARD:21-46,HARD:47-70" --runs 1000 --from-lap 17
+```
+
+| Call | What-if | Mean finish, real → what-if | Race time change (mean, SD, 5-95%) | What-if better / worse | First-half-refit model |
+|---|---|---|---|---|---|
+| Japan: Leclerc's one-stop (25 laps on the restart mediums, P8 to P4) | two stops, laps 15 and 36 | P2.88 → P4.17 | 3.2 s slower, SD 7.0 s, 15.4 s slower to 7.9 s faster | 9% / 70% | P3.12 → P3.30, 32% / 38% |
+| Netherlands: McLaren left Piastri out to lap 33 and Leclerc undercut him | stop on lap 25, the lap after Leclerc | P3.69 → P3.50 | 0.8 s faster, SD 6.3 s, 9.9 s slower to 11.5 s faster | 34% / 22% | P2.96 → P3.02, 5% / 12% |
+| Hungary 2025: Norris's one-stop (stop on lap 31) | two stops, laps 20 and 46, like the cars around him | P1.09 → P2.54 | 13.6 s slower, SD 11.6 s, 30.8 s slower to 5.7 s faster | 0% / 83% | P2.46 → P3.83, 1% / 79% |
+
+Against what was said at the time:
+- **Japan: agrees, with low confidence.** Ferrari and the press credited the one-stop for Leclerc's P8 to P4
+  ([Ferrari race report](https://www.ferrari.com/en-EN/formula1/articles/japanese-grand-prix-2024-race-report),
+  [RaceFans](https://www.racefans.net/2024/04/13/am-i-in-a-race-here-or-what-how-ferrari-aced-their-suzuka-strategies/),
+  [Motorsport Week](https://www.motorsportweek.com/2024/04/07/leclerc-denies-suzuka-f1-grid-position-influenced-one-stop-race/)).
+  The model also prefers the one-stop (ahead of Norris in 81% of runs against 42% with two stops). The time
+  difference is only 3 s with a 7 s spread, and the first-half-refit model calls it even, so this is the right sign
+  rather than a confident call. The model also flatters Leclerc (it expects P3, he finished P4).
+- **Netherlands: right sign, too small to count as agreement.** Piastri and the F1 reports said staying out let
+  Russell and Leclerc undercut him and that he then could not pass Leclerc in dirty air
+  ([Formula1.com, Piastri](https://www.formula1.com/en/latest/article/piastri-admits-mclaren-need-to-review-key-area-after-dutch-gp-as-he-reflects.1sE5K5Wh0mD6PKWiLo2pzI),
+  [Formula1.com, team quotes](https://www.formula1.com/en/latest/article/what-the-teams-said-race-day-at-the-2024-dutch-grand-prix-from-zandvoort-2024.r3lsMQExazpZeNk8w13y)).
+  The model gives the earlier stop 0.2 places and moves "ahead of Leclerc" only from 45% to 48%; the first-half
+  refit gives the opposite sign. The model's real-strategy baseline already has Piastri passing Leclerc on fresher
+  tyres about half the time, which did not happen: the overtaking model is too easy for Zandvoort, so it
+  undervalues track position there.
+- **Hungary 2025: agrees.** The one-stop was seen as unlikely before the race and as the winning move afterwards
+  ([Autosport](https://www.autosport.com/f1/news/how-norris-converted-his-nothing-to-lose-hungarian-gp-one-stop-into-victory-over-piastri/10748308/),
+  [Formula1.com debrief](https://www.formula1.com/en/latest/article/monday-morning-debrief-how-norris-successfully-used-the-one-stop-to-triumph-in-hungary.1R6pngz1ry3VrPwNmGYAUR),
+  [ESPN](https://www.espn.co.uk/racing/f1/story/_/id/45893386/how-norris-successfully-used-the-one-stop-to-upset-oscar-piastri-hungarian-grand-prix)).
+  The model has Norris ahead of Piastri in 91% of runs on the one-stop and 15% on two stops. The size is probably
+  overstated: Piastri's real two-stop finished 0.7 s behind.
+
+### Web app
+
+All three races were exported with pit lanes and loaded in the browser; the three what-ifs above were entered in the
+strategy editor, run with 1,000 runs, replayed with the ghost car, and reopened from their share links with identical
+results. No crashes or console errors. Real bugs found and fixed in this PR:
+- The header's race list could not wrap, so the page was wider than the window below about 1,500 px (already true
+  for 2023) and below about 1,650 px with nine races in 2024. The list now wraps.
+- Two web tests assumed 14 races and that no real lap is longer than 400 s (Suzuka's red-flag lap is 1,711 s).
+
+Noted, not changed: playback through Suzuka's red-flag lap takes 28 s even at 60x (use the scrubber or
+"Watch from lap"); the Monte Carlo panel's "replaying the 10 real races" sentence still describes the original
+M0 validation set.
+
+### Assessment
+
+On three unseen races the model orders the field about as well as on the races it was built with (pooled 1.0 /
+0.94 / 4.7 s; rho ≥ 0.82 in every race and variant), and it did so on a 2025 race with no changes. It is not uniformly
+inside the targets: Hungary 2025 misses the position target in both required modes, and Zandvoort misses the gap
+target out of sample, the same weakness the M0 leakage guard showed. The what-ifs repeat caveat 2 above: a call
+worth 10 s or more (Hungary) comes out clearly and correctly, calls worth a few seconds come out with the right
+sign but inside the noise, and on a track where passing is hard the model undervalues track position.

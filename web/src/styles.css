@@ -38,7 +38,10 @@ h1, h2, p { margin: 0; }
 .brand-mark { width: 30px; height: 30px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #ff8a3d); clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); }
 .brand strong { display: block; font-size: 17px; font-weight: 800; font-style: italic; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.1; }
 .brand small { color: var(--muted); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
-.picker { display: flex; align-items: center; gap: 12px; }
+/* the race list wraps instead of pushing the page wider than the window (9 races in 2024) */
+.picker { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.races { flex-wrap: wrap; min-width: 0; }
+.races button, .brand, .race-title { white-space: nowrap; }
 .seasons, .races, .speeds { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 3px; gap: 2px; }
 .seasons button, .races button, .speeds button { padding: 6px 12px; border-radius: 6px; color: var(--muted); font-weight: 700; letter-spacing: 0.03em; transition: background 0.15s, color 0.15s; }
 .seasons button:hover, .races button:hover, .speeds button:hover { color: var(--text); background: var(--panel-2); }

@@ -127,7 +127,9 @@ describe.each(races.map((r) => [r.id, r] as const))("edit and run end to end: %s
     const { laps, position, delta } = res.ghost;
     expect(laps).toHaveLength(driver.laps.length);
     expect(laps.slice(0, fromLap).map((l) => l.time_s)).toEqual(driver.laps.slice(0, fromLap).map((l) => l.time_s));
-    expect(laps.every((l) => Number.isFinite(l.time_s) && l.time_s > 40 && l.time_s < 400)).toBe(true);
+    // a real lap can be longer than any racing lap (the lap-2 red-flag stoppage at Suzuka 2024 is 1,711 s)
+    const longest = Math.max(400, ...driver.laps.map((l) => l.time_s + 100));
+    expect(laps.every((l) => Number.isFinite(l.time_s) && l.time_s > 40 && l.time_s < longest)).toBe(true);
     expect(laps[laps.length - 1].position).toBe(position);
     expect(laps.filter((l) => l.pit_in).map((l) => l.lap)).toEqual(res.stints.slice(0, -1).map((s) => s.end_lap));
     // its final gap to the real car is the median paired race-time difference shown in the panel
