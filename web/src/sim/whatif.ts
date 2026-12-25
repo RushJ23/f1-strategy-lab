@@ -85,17 +85,26 @@ export interface ArmRuns {
   pos: Uint8Array;
   /** [run * n + driver] race time, RETIRED for retirements. */
   end: Float64Array;
+  /** [run] the marked driver's time over its first `mark.laps` laps (RETIRED if it retires); its race time by default. */
+  timed: Float64Array;
 }
 
 /**
  * Monte Carlo over a plan. Run r always uses the streams (seed, r), whatever the strategies, so two
  * arms run with the same seed share lap and pit noise (common random numbers).
  */
-export function runPlan(base: SimInput, plan: PlanGroup[], seed: number, onRun?: (done: number) => void): ArmRuns {
+export function runPlan(
+  base: SimInput,
+  plan: PlanGroup[],
+  seed: number,
+  onRun?: (done: number) => void,
+  mark?: { driver: number; laps: number },
+): ArmRuns {
   const n = base.drivers.length;
   const runs = plan.reduce((a, g) => a + g.runs, 0);
   const pos = new Uint8Array(runs * n);
   const end = new Float64Array(runs * n);
+  const timed = new Float64Array(runs);
   let r = 0;
   for (const group of plan) {
     const prep = prepare({ ...base, schedule: group.schedule });
@@ -106,10 +115,14 @@ export function runPlan(base: SimInput, plan: PlanGroup[], seed: number, onRun?:
         pos[r * n + i] = buf.finalPos[i];
         end[r * n + i] = buf.cum[i * prep.laps + prep.laps - 1];
       }
+      if (mark) {
+        const laps = Math.min(Math.max(mark.laps, 1), prep.laps);
+        timed[r] = end[r * n + mark.driver] < RETIRED / 2 ? buf.cum[mark.driver * prep.laps + laps - 1] : RETIRED;
+      }
       onRun?.(r + 1);
     }
   }
-  return { runs, n, pos, end };
+  return { runs, n, pos, end, timed };
 }
 
 const runRng = (seed: number, run: number) => ({
@@ -226,14 +239,14 @@ export function medianRun(arm: ArmRuns, i: number): number {
   return runs.reduce((best, r) => (Math.abs(arm.end[r * arm.n + i] - mid) < Math.abs(arm.end[best * arm.n + i] - mid) ? r : best), runs[0]);
 }
 
-/** Paired run whose (what-if - real strategy) race time is the median one; the median what-if run if the driver never finishes both. */
+/** Paired run whose (what-if - real strategy) time over the marked laps is the median one; the median what-if run if the driver never finishes both. */
 export function medianPair(actual: ArmRuns, whatif: ArmRuns, i: number): number {
   const runs: number[] = [];
   for (let r = 0; r < whatif.runs; r++) {
-    if (actual.end[r * actual.n + i] < RETIRED / 2 && whatif.end[r * whatif.n + i] < RETIRED / 2) runs.push(r);
+    if (actual.timed[r] < RETIRED / 2 && whatif.timed[r] < RETIRED / 2) runs.push(r);
   }
   if (!runs.length) return medianRun(whatif, i);
-  const delta = (r: number) => whatif.end[r * whatif.n + i] - actual.end[r * actual.n + i];
+  const delta = (r: number) => whatif.timed[r] - actual.timed[r];
   runs.sort((a, b) => delta(a) - delta(b) || a - b);
   return runs[Math.floor((runs.length - 1) / 2)];
 }
@@ -288,8 +301,10 @@ export function runWhatIf(race: Race, req: WhatIfRequest, onProgress?: (done: nu
   const tick = (offset: number) => (done: number) => {
     if (onProgress && (done % step === 0 || done === req.runs)) onProgress(offset + done, total);
   };
-  const actual = runPlan(base, plan, req.seed, tick(0));
-  const whatif = runPlan(alt, plan, req.seed, tick(req.runs));
+  // Race time is compared over the laps the real car completed, so a lapped car's ghost and the panel agree.
+  const mark = { driver: i, laps: race.drivers[i].laps.length || race.total_laps };
+  const actual = runPlan(base, plan, req.seed, tick(0), mark);
+  const whatif = runPlan(alt, plan, req.seed, tick(req.runs), mark);
 
   let better = 0;
   let worse = 0;
@@ -299,8 +314,8 @@ export function runWhatIf(race: Race, req: WhatIfRequest, onProgress?: (done: nu
     const w = whatif.pos[r * whatif.n + i];
     if (w < a) better++;
     else if (w > a) worse++;
-    const ta = actual.end[r * actual.n + i];
-    const tw = whatif.end[r * whatif.n + i];
+    const ta = actual.timed[r];
+    const tw = whatif.timed[r];
     if (ta < RETIRED / 2 && tw < RETIRED / 2) deltas.push(tw - ta);
   }
   deltas.sort((a, b) => a - b);

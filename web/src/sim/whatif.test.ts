@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { parseIndex, parseRace } from "../lib/data";
 import { decodeShare, encodeShare, fromLapLimit, movePit, toDraft, toStints, validateStrategy } from "../lib/strategy";
 import { makeBuffers, prepare, randomSchedule, runOne } from "./engine";
@@ -94,6 +94,9 @@ describe("what-if semantics", () => {
 });
 
 // The whole path the UI takes, for every exported race: edit, validate, share, simulate, ghost.
+let checkedLapped = 0;
+afterAll(() => expect(checkedLapped).toBeGreaterThan(5));
+
 describe.each(races.map((r) => [r.id, r] as const))("edit and run end to end: %s", (_, race) => {
   const driver = race.drivers.find((d) => d.finish === 1)!;
   const actual = driver.actual_strategy.stints;
@@ -132,6 +135,25 @@ describe.each(races.map((r) => [r.id, r] as const))("edit and run end to end: %s
     expect(delta).toBeCloseTo(res.timeDelta!.median, 9);
     expect(delta).toBeGreaterThanOrEqual(res.timeDelta!.p10);
     expect(delta).toBeLessThanOrEqual(res.timeDelta!.p90);
+  });
+
+  it("a lapped finisher's ghost gap is the panel's race time, measured over the laps it really ran", () => {
+    const lapped = race.drivers.filter((d) => d.finish !== null && d.laps.length < race.total_laps && d.actual_strategy.stints.length > 1);
+    for (const d of lapped.slice(0, 3)) {
+      const real = d.actual_strategy.stints;
+      const stop = Math.min(real[0].end_lap + 4, (real[1]?.end_lap ?? d.laps.length) - 2);
+      if (stop <= real[0].end_lap) continue;
+      const moved = movePit(toDraft(real), 0, stop);
+      if (validateStrategy(moved, race).length) continue;
+      const fromLap = Math.min(fromLapLimit(moved, real, race.total_laps), historyLimit(race));
+      const res = runWhatIf(race, { driver: d.code, stints: toStints(moved, real, race.total_laps), sc: "actual", fromLap, runs: 200, seed: 1 });
+      if (!res.timeDelta) continue;
+      const { laps, delta } = res.ghost;
+      expect(laps).toHaveLength(d.laps.length);
+      expect(sum(laps.map((l) => l.time_s)) - sum(d.laps.map((l) => l.time_s))).toBeCloseTo(delta, 6);
+      expect(delta).toBeCloseTo(res.timeDelta.median, 9);
+      checkedLapped++;
+    }
   });
 
   it.each([0, 10])("an unchanged strategy from lap %i gives a ghost that is the real car exactly", (fromLap) => {

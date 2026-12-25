@@ -322,7 +322,7 @@ export function MonteCarloPanel({ result, driver, stale, error }: { result: What
           ? `Really finished P${real}. The model puts the real strategy at ${pos(actual.meanPos)} on average (P${real} or better in ${pct(share(actual.counts, real))} of runs) and the what-if at ${pos(whatif.meanPos)} (${pct(share(whatif.counts, real))}).`
           : `Not classified in the real race (${driver.status}); the simulation keeps the retirement.`}
         {result.request.sc === "random" && ` Safety cars: ${result.scDraws} random schedules, ${result.drawsWithNeutralisation} with at least one period.`}
-        {" "}P(gain) and the race time (median, with the 10-90% range) compare the two strategies run by run with the same random numbers; the ghost car replays the median run.
+        {" "}P(gain) and the race time (median, with the 10-90% range) compare the two strategies run by run with the same random numbers; the ghost car replays the median run. For a lapped car, race time covers the laps it really completed.
       </p>
       {note}
     </section>
