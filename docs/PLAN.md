@@ -18,8 +18,8 @@ strategies) and models the field (traffic, overtaking difficulty, SC), plus grea
 ## Milestones
 | # | Milestone | Status | Devin session | PR |
 |---|-----------|--------|---------------|----|
-| M0 | Feasibility spike: ingest + fit + sim + validation harness (go/kill) | running | 72443327 | |
-| M1a | Web shell: race picker, track map + real/ghost car animation from mock/real export JSON | running | 544f083e | |
+| M0 | Feasibility spike: ingest + fit + sim + validation harness (go/kill) | PR open, fixing review | 72443327 | #2 |
+| M1a | Web shell: race picker, track map + real/ghost car animation from mock/real export JSON | PR open, waits on #2 | 544f083e | #1 |
 | M1b | TS sim port (Web Worker), strategy editor, MC results panel, deploy | todo | | |
 | M2 | Famous what-ifs gallery + shareable links + README GIF + LinkedIn storyboard | todo | | |
 
@@ -51,3 +51,10 @@ Classified finishers only (exclude DNFs from scoring; DNFs are kept in the sim a
   classified are simulated as retirements, not scored.
 - 2026-12-25 (M0): result is GO on the in-race pace model, with gap accuracy failing under the first-half-pace
   leakage guard. See `docs/M0_REPORT.md`.
+- 2026-12-25: Data source is OpenF1 + Jolpica, not FastF1 (FastF1 archive now needs an F1 login).
+- 2026-12-25: **M0 verdict: GO (with caveats).** 10 races, pace fitted from the race's clean-air laps: median position error 1.0,
+  Spearman 0.97, top-10 gap error 4.3 s (baselines: grid 2.0 / 0.79). Out-of-sample (whole model refit on first-half laps):
+  1.0 / 0.91 / 10.2 s, so positions hold and gaps narrowly miss. In-race pace is legitimate for what-ifs (the counterfactual
+  changes strategy, not car speed). Famous calls move the expected way but sit within model error, so M1 shows
+  **distributions**, and what-ifs start from the decision lap. Independent review (Devin 9324b406): metrics reproduce exactly,
+  no leakage found; one blocking bug (an empty SC schedule replays the real SCs) sent back for a fix.
