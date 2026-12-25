@@ -250,7 +250,14 @@ def load_race(season: int, round_: int, refresh: bool = False) -> RaceData:
         race = RaceData.load(cache)
         if race.meta.get("cache_version") == RACE_CACHE_VERSION:
             return race
-    race = _fetch_race(season, round_)
+    before = len(_written)
+    try:
+        race = _fetch_race(season, round_)
+    except DataNotReady:
+        # a half-published race must be fetched again next time, by any command
+        while len(_written) > before:
+            _written.pop().unlink(missing_ok=True)
+        raise
     race.save(cache)
     _written.append(cache)
     return race
