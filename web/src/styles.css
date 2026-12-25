@@ -278,3 +278,4 @@ button.icon:hover { color: var(--bad); background: var(--panel-2); }
 .about-table th { text-align: left; font-size: 10px; color: var(--dim); font-weight: 700; padding: 4px 8px 4px 0; }
 .about-table td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); }
 .about-table tbody tr:first-child td { font-weight: 700; color: var(--good); }
+.modal:focus { outline: none; }

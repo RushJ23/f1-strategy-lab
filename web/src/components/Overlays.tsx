@@ -1,6 +1,6 @@
 // Landing gallery of famous strategy calls and the "how it works" sheet.
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { GALLERY, galleryResult } from "../lib/gallery";
 
 const REPORT_URL = "https://github.com/RushJ23/f1-strategy-lab/blob/main/docs/M0_REPORT.md";
@@ -8,14 +8,30 @@ const pct = (x: number) => `${x > 0 && x < 0.01 ? "<1" : Math.round(100 * x)}%`;
 const signed = (x: number) => `${x < 0 ? "\u2212" : "+"}${Math.abs(x).toFixed(1)} s`;
 
 function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    box.current?.focus();
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab" || !box.current) return;
+      // keep focus inside the sheet
+      const items = [...box.current.querySelectorAll<HTMLElement>("button, a[href]")];
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = box.current.contains(document.activeElement) && document.activeElement !== box.current;
+      if (e.shiftKey ? !inside || document.activeElement === first : !inside || document.activeElement === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className={`modal${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div className={`modal${wide ? " modal-wide" : ""}`} ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <header className="modal-head">
           <h2>{title}</h2>
           <button className="icon" aria-label="Close" onClick={onClose}>×</button>
