@@ -223,3 +223,27 @@ def test_cli(race, tmp_path, monkeypatch, capsys):
     assert not (tmp_path / "other").exists()
     with pytest.raises(SystemExit):
         main(["add", "2023", "2", "--latest"])
+
+
+def test_refresh_replaces_a_stale_cached_list(tmp_path, monkeypatch):
+    """A session list cached before a race was published must not block that race forever."""
+    monkeypatch.setattr(ingest, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(ingest, "_MIN_INTERVAL", {})
+    replies = iter([b'[{"session_key": 1}]', b'[{"session_key": 1}, {"session_key": 2}]'])
+
+    class Reply:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return next(replies)
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: Reply())
+    url = "https://example.test/sessions"
+    assert len(ingest.http_json(url)) == 1
+    assert len(ingest.http_json(url)) == 1  # served from disk
+    assert len(ingest.http_json(url, refresh=True)) == 2
+    assert len(ingest.http_json(url)) == 2  # the refreshed copy is what stays cached

@@ -46,10 +46,13 @@ def forget_new_cache() -> None:
         _written.pop().unlink(missing_ok=True)
 
 
-def http_json(url: str, allow_404: bool = False, cache: bool = True):
-    """GET a JSON document with an on-disk cache, polite throttling and 429 retries."""
+def http_json(url: str, allow_404: bool = False, cache: bool = True, refresh: bool = False):
+    """GET a JSON document with an on-disk cache, polite throttling and 429 retries.
+
+    ``refresh`` skips the cached copy and overwrites it (for lists that grow during a season).
+    """
     path = CACHE_DIR / "http" / (hashlib.sha1(url.encode()).hexdigest() + ".json.gz")
-    if cache and path.exists():
+    if cache and not refresh and path.exists():
         with gzip.open(path, "rt") as fh:
             return json.load(fh)
     host = urllib.parse.urlparse(url).netloc
@@ -275,6 +278,10 @@ def _fetch_race(season: int, round_: int) -> RaceData:
     if laps.empty or laps["lap"].max() < total_laps:
         raise DataNotReady(f"{season} round {round_}: lap times not fully published yet "
                            f"({0 if laps.empty else int(laps['lap'].max())} of {total_laps} laps on Jolpica)")
+    seen = laps.groupby("driver")["lap"].agg(["count", "max"])
+    gaps = sorted(seen.index[seen["count"] != seen["max"]])
+    if gaps:
+        raise DataNotReady(f"{season} round {round_}: lap times missing mid-race for {', '.join(gaps)} (Jolpica)")
     pits = _jolpica_all(f"{base}/pitstops", "RaceTable", "PitStops")
     quali = http_json(f"{JOLPICA}/{base}/qualifying.json?limit=100")["MRData"]["RaceTable"]["Races"]
     quali_s: dict[str, float] = {}
@@ -284,9 +291,15 @@ def _fetch_race(season: int, round_: int) -> RaceData:
             quali_s[q["Driver"]["code"]] = min(times)
 
     # --- OpenF1: session, drivers, stints, race control ----------------------------------
-    sessions = http_json(f"{OPENF1}/sessions?year={season}&session_name=Race")
-    session = min(sessions, key=lambda s: abs((pd.Timestamp(s["date_start"]).tz_localize(None) - pd.Timestamp(date)).days))
-    if abs((pd.Timestamp(session["date_start"]).tz_localize(None) - pd.Timestamp(date)).days) > 1:
+    def days_off(s: dict) -> int:
+        return abs((pd.Timestamp(s["date_start"]).tz_localize(None) - pd.Timestamp(date)).days)
+
+    url = f"{OPENF1}/sessions?year={season}&session_name=Race"
+    sessions = http_json(url)
+    if not sessions or min(map(days_off, sessions)) > 1:
+        sessions = http_json(url, refresh=True)  # the cached list may predate this race
+    session = min(sessions, key=days_off) if sessions else None
+    if session is None or days_off(session) > 1:
         raise DataNotReady(f"{season} round {round_}: no OpenF1 race session near {date} yet")
     key = session["session_key"]
     of1_drivers = {d["driver_number"]: d for d in http_json(f"{OPENF1}/drivers?session_key={key}")}
