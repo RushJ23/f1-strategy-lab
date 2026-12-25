@@ -66,13 +66,15 @@ def strategy_arrays(model: RaceModel, drivers: list[str], strategies: dict[str, 
     return tyre, pit_in, pit_out
 
 
-def _resolve(t_start, t_free, exp, transparent, alive, model: RaceModel, rng, allow_pass: bool, gap: float):
+def _resolve(t_start, t_free, exp, transparent, alive, model: RaceModel, rng, allow_pass: bool, gap: float,
+             noise: bool = True):
     """Turn free-air lap-end times into actual ones: cars cannot drive through the car ahead.
 
     Cars are processed in start-of-lap order. Car k looks at each car j that started the lap ahead of
     it (nearest first). If k's time would put it within ``gap`` of j: when it would be clear ahead and
     a pass is allowed it passes with probability sigmoid((exp_j - exp_k - needed) / scale); otherwise
     it is held ``gap`` behind j and stops climbing. Cars in the pit lane this lap are transparent.
+    With ``noise`` off nothing is drawn: a pass succeeds exactly when its probability is above 0.5.
     """
     ot = model.overtake
     order = np.argsort(t_start, axis=1, kind="stable")
@@ -92,7 +94,7 @@ def _resolve(t_start, t_free, exp, transparent, alive, model: RaceModel, rng, al
             ahead = caught & (tf[:, k] < tf[:, j])
             if allow_pass and ahead.any():
                 p = 1.0 / (1.0 + np.exp(-((ex[:, j] - ex[:, k]) - ot.pace_delta_needed_s) / ot.scale_s))
-                success = ahead & (rng.random(tf.shape[0]) < p)
+                success = ahead & ((rng.random(tf.shape[0]) if noise else 0.5) < p)
             else:
                 success = np.zeros_like(caught)
             held = caught & ~success
@@ -194,9 +196,9 @@ def simulate(
         if lap == 1:
             new_t = free_t
         elif kind == "G":
-            new_t = _resolve(t, free_t, exp_b, transparent, alive, model, rng, True, ot.min_gap_s)
+            new_t = _resolve(t, free_t, exp_b, transparent, alive, model, rng, True, ot.min_gap_s, noise)
         elif kind == "VSC":
-            new_t = _resolve(t, free_t, exp_b, transparent, alive, model, rng, False, ot.min_gap_s)
+            new_t = _resolve(t, free_t, exp_b, transparent, alive, model, rng, False, ot.min_gap_s, noise)
         else:
             lead = np.argmin(np.where(alive, t, RETIRED), axis=1)
             if sc_line is None:  # the SC picks up the leader where he is

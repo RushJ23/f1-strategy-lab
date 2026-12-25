@@ -1,6 +1,8 @@
 // Single source of truth for the data contract between the Python exporter and the web app.
 // Mirrors docs/INTERFACE.md (schema_version 0). Unknown extra fields are ignored by the loader.
 
+import type { ScheduleEntry, SimModel } from "./sim/types";
+
 export type Point = [number, number];
 export type Compound = "SOFT" | "MEDIUM" | "HARD" | "INTERMEDIATE" | "WET" | "UNKNOWN";
 export type NeutralisationType = "SC" | "VSC" | "RED";
@@ -50,6 +52,9 @@ export interface Driver {
   grid: number;
   finish: number | null;
   status: string;
+  /** Laps completed in the real race, and whether the driver is officially classified. */
+  laps_completed: number;
+  classified: boolean;
   actual_strategy: { stints: Stint[] };
   laps: LapRecord[];
 }
@@ -58,27 +63,14 @@ export interface Neutralisation {
   type: NeutralisationType;
   start_lap: number;
   end_lap: number;
+  /** Per-lap schedule the simulator consumes (docs/SIM_SPEC.md). */
+  laps: ScheduleEntry[];
   /** Race time the period was called, when it started part-way through start_lap. */
   deploy_time_s?: number;
 }
 
-export interface CompoundModel {
-  base_offset_s: number;
-  deg_s_per_lap: number;
-  deg_quad: number;
-  cliff_lap: number | null;
-}
-
-/** Simulator parameters fitted by f1sim. Fields are finalised by M0; the shell only reads pit_loss_s. */
-export interface RaceModel {
-  fuel_effect_s_per_lap?: number;
-  compounds?: Record<string, CompoundModel>;
-  pit_loss_s?: number;
-  overtake?: { min_gap_s: number; pace_delta_needed_s: number; prob_model: string };
-  driver_pace_s?: Record<string, number>;
-  lap_noise_sd_s?: number;
-  sc?: { lap_time_factor: number; pit_loss_under_sc_s: number; random_sc_prob_per_lap: number };
-}
+/** Simulator parameters fitted by f1sim (docs/INTERFACE.md). */
+export type RaceModel = SimModel;
 
 export interface Race {
   schema_version: number;
@@ -93,7 +85,7 @@ export interface Race {
   model: RaceModel;
 }
 
-// ---- Simulator-facing interfaces (filled by the TS sim port in M1b) ----
+// ---- Simulator-facing interfaces  ----
 
 export interface SimLap {
   lap: number;
@@ -110,20 +102,4 @@ export interface SimResult {
   /** Strategy that produced the trace, for display. */
   stints?: Stint[];
   label?: string;
-}
-
-/** What the strategy editor edits and hands to the simulator. */
-export interface StrategyDraft {
-  driver: string;
-  stints: Stint[];
-}
-
-/** Monte Carlo output for one driver and one strategy. */
-export interface MonteCarloResult {
-  driver: string;
-  runs: number;
-  /** position_counts[i] = number of runs finishing in position i + 1. */
-  position_counts: number[];
-  /** Finishing position in the real race, for reference. */
-  actual_position: number | null;
 }
