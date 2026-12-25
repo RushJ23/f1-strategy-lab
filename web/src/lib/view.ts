@@ -9,6 +9,8 @@ export interface Car extends CarTrack {
   color: string;
   /** Second car of a team, drawn with a different marker so team-mates can be told apart. */
   secondary: boolean;
+  /** Official classified position, null when not classified. */
+  finish: number | null;
 }
 
 export interface TimelineBand {

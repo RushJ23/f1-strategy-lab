@@ -24,7 +24,7 @@ function gapText(s: Standing, kind: "gap" | "interval"): string {
 
 export function TimingTower({ view, clock, selected, onSelect }: Props) {
   const { time } = useClock(clock, 8);
-  const inputs = useMemo(() => view.cars.map((c) => ({ code: c.code, trace: c.trace, grid: c.grid })), [view]);
+  const inputs = useMemo(() => view.cars.map((c) => ({ code: c.code, trace: c.trace, grid: c.grid, finish: c.finish })), [view]);
   const standings = computeStandings(inputs, time);
   const rank = new Map(standings.map((s) => [s.code, s]));
 

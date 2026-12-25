@@ -90,6 +90,16 @@ describe("live standings", () => {
     expect(late[2]).toMatchObject({ code: "LAP", lapsDown: 1, gap: null, state: "running" });
   });
 
+  it("uses the official classification once cars have finished", () => {
+    const penalised = [
+      { ...cars[0], finish: 2 }, // first across the line, demoted by a time penalty
+      { ...cars[1], finish: 1 },
+      { ...cars[2], finish: 3 },
+    ];
+    expect(computeStandings(penalised, 250).map((r) => r.code)).toEqual(["AAA", "BBB", "LAP"]);
+    expect(computeStandings(penalised, 1000).map((r) => r.code)).toEqual(["BBB", "AAA", "LAP"]);
+  });
+
   it("classifies the finish", () => {
     const s = at(1000);
     expect(s.map((r) => [r.code, r.state])).toEqual([
