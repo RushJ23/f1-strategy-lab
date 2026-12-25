@@ -42,6 +42,16 @@ function MapHud({ view, clock }: { view: RaceView; clock: PlaybackClock }) {
   );
 }
 
+/** Fit quality of a race in words: how the replay of the real race scored against the real result. */
+function fitTooltip(e: RaceIndexEntry): string {
+  if (!e.fit) return "Model fit not rated: this race was exported without the validation replay";
+  const gap = e.fit.gap_err_median_s === null ? "n/a" : `${e.fit.gap_err_median_s.toFixed(1)} s`;
+  return `Replaying the real race: median position error ${e.fit.pos_err_median.toFixed(1)} (target 1.5 or less), rank correlation ${e.fit.rho.toFixed(2)} (0.80 or more), top-10 gap error ${gap} (10 s or less). Good = all three targets met.`;
+}
+
+const raceTooltip = (e: RaceIndexEntry): string =>
+  [e.name, `Model fit: ${e.fit?.badge ?? "not rated"}`, ...e.warnings.map((w) => `Warning: ${w}`)].join("\n");
+
 const DEFAULT_RUNS = 1000;
 const DEFAULT_SEED = 1;
 
@@ -261,7 +271,8 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header className="top">
+        <div className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
           <div>
@@ -287,9 +298,11 @@ export function App() {
             {index
               .filter((e) => e.season === season)
               .map((e) => (
-                <button key={e.id} className={e.id === raceId ? "is-on" : ""} onClick={() => pickRace(e.id)} title={e.name}>
+                <button key={e.id} className={e.id === raceId ? "is-on" : ""} onClick={() => pickRace(e.id)} title={raceTooltip(e)}>
                   <small>R{e.round}</small>
                   {e.country}
+                  <i className={`fit-dot fit-${e.fit?.badge ?? "none"}`} aria-label={`Model fit: ${e.fit?.badge ?? "not rated"}`} />
+                  {e.warnings.length > 0 && <b className="warn-mark" aria-label={`${e.warnings.length} warnings`}>!</b>}
                 </button>
               ))}
           </div>
@@ -306,7 +319,20 @@ export function App() {
               <span>{current ? formatDate(current.date) : race.season}</span>
               <span>{race.total_laps} laps</span>
             </p>
+            {current && (
+              <span className={`fit-badge fit-${current.fit?.badge ?? "none"}`} title={fitTooltip(current)} data-testid="fit-badge">
+                Model fit: {current.fit?.badge ?? "not rated"}
+              </span>
+            )}
           </div>
+        )}
+        </div>
+        {current && current.id === race?.id && current.warnings.length > 0 && (
+          <ul className="race-warnings" role="note" aria-label="Not simulated in this race" data-testid="race-warnings">
+            {current.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
         )}
       </header>
 

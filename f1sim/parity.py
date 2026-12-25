@@ -149,8 +149,9 @@ def monte_carlo_case(doc: dict, case: dict, runs: int = MC_RUNS) -> dict:
     return out
 
 
-def build_fixtures(race_dir: Path = OUT_DIR, runs: int = MC_RUNS) -> dict[str, dict]:
-    docs = {p.stem: json.loads(p.read_text()) for p in sorted(race_dir.glob("*.json")) if p.name != "index.json"}
+def build_fixtures(race_dir: Path = OUT_DIR, runs: int = MC_RUNS, docs: dict[str, dict] | None = None) -> dict[str, dict]:
+    if docs is None:
+        docs = {p.stem: json.loads(p.read_text()) for p in sorted(race_dir.glob("*.json")) if p.name != "index.json"}
     as_raced = [{"name": f"{rid}-as-raced", "race": rid} for rid in docs]
     return {
         "deterministic.json": {"cases": [deterministic_case(docs[c["race"]], c) for c in as_raced + DETERMINISTIC]},

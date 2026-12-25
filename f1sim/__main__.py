@@ -1,9 +1,10 @@
-"""CLI: ``uv run python -m f1sim {validate,calls,whatif,export,plots}``."""
+"""CLI: ``uv run python -m f1sim {add,validate,calls,whatif,export,plots}``."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .validate import DEFAULT_RACES, VARIANTS
@@ -36,6 +37,14 @@ def main(argv: list[str] | None = None) -> None:
     w.add_argument("--from-lap", type=int, default=0,
                    help="start from the real race state at the end of this lap (0 = from the grid)")
     w.add_argument("--seed", type=int, default=0)
+    a = sub.add_parser("add", help="add a race to the app in one step: fetch, check, fit, validate, export")
+    a.add_argument("season", type=int, nargs="?")
+    a.add_argument("round", type=int, nargs="?")
+    a.add_argument("--latest", action="store_true", help="the most recent race whose date has passed")
+    a.add_argument("--race", help='race name and season, e.g. "abu dhabi 2026"')
+    a.add_argument("--if-missing", action="store_true", help="do nothing if the race is already in index.json")
+    a.add_argument("--out", type=Path, default=None, help="race data directory (default web/public/data/races)")
+    a.add_argument("--summary-md", type=Path, help="also write a Markdown summary (used as the PR body)")
     e = sub.add_parser("export", help="write web/public/data/races/<id>.json")
     e.add_argument("season", type=int, nargs="?")
     e.add_argument("round", type=int, nargs="?")
@@ -82,6 +91,35 @@ def main(argv: list[str] | None = None) -> None:
                                           from_lap=args.from_lap)))
         except ValueError as err:
             ap.error(str(err))
+    elif args.cmd == "add":
+        from .add import AddError, add_race, find_race, latest_round, summary, summary_md
+        from .conditions import RaceRefused
+        from .export import OUT_DIR
+        from .ingest import DataNotReady
+        from .parity import FIXTURE_DIR
+
+        given = [args.latest, bool(args.race), args.season is not None]
+        if sum(given) != 1 or (args.season is not None and args.round is None):
+            ap.error("add needs exactly one of: <season> <round>, --latest, --race \"name season\"")
+        try:
+            season, round_ = (latest_round() if args.latest else find_race(args.race) if args.race
+                              else (args.season, args.round))
+            index = (args.out or OUT_DIR) / "index.json"
+            if args.if_missing and index.exists() and any(
+                    (e["season"], e["round"]) == (season, round_) for e in json.loads(index.read_text())):
+                print(f"{season} round {round_} is already in the app. Nothing to do.")
+                return
+            # golden outputs live beside the default data directory only
+            result = add_race(season, round_, args.out or OUT_DIR, fixture_dir=None if args.out else FIXTURE_DIR)
+        except DataNotReady as err:
+            sys.exit(f"NOT READY: {err}. Nothing was written; try again later.")
+        except RaceRefused as err:
+            sys.exit(f"REFUSED: {err}. Nothing was written.")
+        except (AddError, ValueError) as err:
+            sys.exit(f"FAILED: {err}. Nothing was written.")
+        print(summary(result))
+        if args.summary_md:
+            args.summary_md.write_text(summary_md(result))
     elif args.cmd == "export":
         from .export import OUT_DIR, check_export, export_race
 

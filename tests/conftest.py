@@ -21,3 +21,15 @@ def pytest_collection_modifyitems(config, items):
 def race() -> RaceData:
     """Processed 2023 Saudi Arabian GP (one safety car), as produced by f1sim.ingest."""
     return RaceData.load(FIXTURE)
+
+
+@pytest.fixture(autouse=True)
+def no_network(request, monkeypatch):
+    """Offline by default: any HTTP request from a test that is not marked ``network`` fails loudly."""
+    if "network" in request.keywords:
+        return
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("test tried to reach the network")
+
+    monkeypatch.setattr("urllib.request.urlopen", refuse)

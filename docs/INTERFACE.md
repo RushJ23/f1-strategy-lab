@@ -1,7 +1,7 @@
 # Data interface: Python export -> web app (v0, may be extended additively)
 
 One file per race: `web/public/data/races/<season>-<round>-<slug>.json`, plus `web/public/data/races/index.json`
-(list of `{id, season, round, name, country, date}`).
+(list of `{id, season, round, name, country, date}`, plus `fit` and `warnings` for races written by `f1sim add`).
 
 ```jsonc
 {
@@ -29,9 +29,20 @@ One file per race: `web/public/data/races/<season>-<round>-<slug>.json`, plus `w
      "laps": [ {"lap": 18, "type": "SC", "lead_factor": 1.36, "catchup_factor": 1.36,
                 "deploy_time_s": 1639.3, "deploy_factor": 1.36}, ... ] }
   ],
-  "model": { /* see below */ }
+  "model": { /* see below */ },
+  // written by `f1sim add` only; the app treats a race without `fit` as "not rated"
+  "fit": {"badge": "good" | "fair" | "poor", "pos_err_median": 1.0, "rho": 0.94,
+          "gap_err_median_s": 3.2,       // null if no top-10 gap could be scored
+          "n_scored": 19, "sims": 500},
+  "conditions": {"wet_lap_frac": 0.0, "rain_frac": 0.0, "safety_cars": 0, "vscs": 2, "red_flag_laps": [],
+                 "sprint_weekend": false, "starters": 22, "finishers": 19, "penalties_announced": 3,
+                 "post_race_penalties": [{"driver": "NOR", "seconds": 5, "on_track": 4, "official": 5}],
+                 "disqualified": [], "warnings": ["..."]}   // warnings: sentences shown in the app as they are
 }
 ```
+
+Badge thresholds and the condition policy are in the README ("Adding a race"). `index.json` rows repeat `fit`
+(`badge`, `pos_err_median`, `rho`, `gap_err_median_s`) and `warnings` so the race picker needs no race file.
 
 Driver objects also carry `laps_completed`, `classified` (official classification) and `gap_s` (gap to the winner at
 the flag; `null` for lapped cars and retirements). `track.outline` has 600 points; `pit_lane` (60 points, same unit box, in driving direction) is added by `f1sim pitlane` from OpenF1 car positions during one pit stop and kept by later exports.

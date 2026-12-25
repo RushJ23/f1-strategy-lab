@@ -1,5 +1,5 @@
 import type { ScheduleEntry, SimCompound, SimModel } from "../sim/types";
-import type { Driver, LapRecord, Neutralisation, Point, Race, RaceIndexEntry, Stint } from "../types";
+import type { Driver, FitQuality, LapRecord, Neutralisation, Point, Race, RaceIndexEntry, Stint } from "../types";
 
 // The only place raw JSON becomes typed data. Known fields are picked and checked;
 // anything else in the files is ignored, so the exporter can add fields freely.
@@ -166,6 +166,16 @@ export function parseRace(raw: unknown): Race {
   };
 }
 
+function parseFit(v: unknown): FitQuality | null {
+  if (!isObj(v) || !["good", "fair", "poor"].includes(str(v.badge))) return null;
+  return {
+    badge: str(v.badge) as FitQuality["badge"],
+    pos_err_median: num(v.pos_err_median),
+    rho: num(v.rho),
+    gap_err_median_s: typeof v.gap_err_median_s === "number" ? v.gap_err_median_s : null,
+  };
+}
+
 export function parseIndex(raw: unknown): RaceIndexEntry[] {
   return arr(raw)
     .filter(isObj)
@@ -177,6 +187,8 @@ export function parseIndex(raw: unknown): RaceIndexEntry[] {
       name: str(e.name, str(e.id)),
       country: str(e.country),
       date: str(e.date),
+      ...(parseFit(e.fit) ? { fit: parseFit(e.fit)! } : {}),
+      warnings: arr(e.warnings).filter((w): w is string => typeof w === "string"),
     }))
     .sort((a, b) => a.season - b.season || a.round - b.round);
 }

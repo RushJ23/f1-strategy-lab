@@ -81,11 +81,24 @@ def export_race(season: int, round_: int, out_dir: Path = OUT_DIR, race: RaceDat
     path.write_text(json.dumps(doc, separators=(",", ":")))
     index_path = out_dir / "index.json"
     index = json.loads(index_path.read_text()) if index_path.exists() else []
-    entry = {"id": race.id, "season": race.season, "round": race.round, "name": race.name,
-             "country": race.country, "date": race.date}
-    index = sorted([e for e in index if e["id"] != race.id] + [entry], key=lambda e: (e["season"], e["round"]))
-    index_path.write_text(json.dumps(index, indent=1) + "\n")
+    index_path.write_text(json.dumps(merge_index(index, index_entry(doc)), indent=1) + "\n")
     return path
+
+
+def index_entry(doc: dict) -> dict:
+    """index.json row for a race document; fit badge and warnings are present for races written by `f1sim add`."""
+    entry = {k: doc[k] for k in ("id", "season", "round", "name", "country", "date")}
+    if "fit" in doc:
+        entry["fit"] = {k: doc["fit"][k] for k in ("badge", "pos_err_median", "rho", "gap_err_median_s")}
+    if "conditions" in doc:
+        entry["warnings"] = doc["conditions"]["warnings"]
+    return entry
+
+
+def merge_index(index: list[dict], entry: dict) -> list[dict]:
+    """Sorted by (season, round), one row per race: the same id or the same season and round is replaced."""
+    same = lambda e: e["id"] == entry["id"] or (e["season"], e["round"]) == (entry["season"], entry["round"])
+    return sorted([e for e in index if not same(e)] + [entry], key=lambda e: (e["season"], e["round"]))
 
 
 def check_export(doc: dict) -> None:
