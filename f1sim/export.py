@@ -49,6 +49,13 @@ def race_json(race: RaceData, model: RaceModel | None = None) -> dict:
         laps_ = [e for e in schedule if n["start_lap"] <= e["lap"] <= n["end_lap"]]
         if laps_:
             neutral.append({"type": n["type"], "start_lap": laps_[0]["lap"], "end_lap": laps_[-1]["lap"], "laps": laps_})
+        elif n["type"] == "RED":
+            # A stoppage has no simulator schedule (every car is in the pit lane), but playback must still show it.
+            # The flagged lap ends in the pit lane; the wait itself is in the lap(s) every car starts from there.
+            end = n["end_lap"]
+            while end < race.total_laps and (nxt := race.laps[race.laps["lap"] == end + 1]).shape[0] and nxt["pit_out"].all():
+                end += 1
+            neutral.append({"type": "RED", "start_lap": n["start_lap"], "end_lap": end, "laps": []})
     return _round(
         {
             "schema_version": SCHEMA_VERSION,

@@ -64,6 +64,14 @@
   "date": "2024-03-02"
  },
  {
+  "id": "2024-04-japanese",
+  "season": 2024,
+  "round": 4,
+  "name": "Japanese Grand Prix",
+  "country": "Japan",
+  "date": "2024-04-07"
+ },
+ {
   "id": "2024-06-miami",
   "season": 2024,
   "round": 6,
@@ -96,6 +104,14 @@
   "date": "2024-07-21"
  },
  {
+  "id": "2024-15-dutch",
+  "season": 2024,
+  "round": 15,
+  "name": "Dutch Grand Prix",
+  "country": "Netherlands",
+  "date": "2024-08-25"
+ },
+ {
   "id": "2024-16-italian",
   "season": 2024,
   "round": 16,
@@ -110,5 +126,13 @@
   "name": "Mexico City Grand Prix",
   "country": "Mexico",
   "date": "2024-10-27"
+ },
+ {
+  "id": "2025-14-hungarian",
+  "season": 2025,
+  "round": 14,
+  "name": "Hungarian Grand Prix",
+  "country": "Hungary",
+  "date": "2025-08-03"
  }
 ]

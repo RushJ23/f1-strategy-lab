@@ -43,7 +43,7 @@ f1sim fixtures: golden outputs ──> vitest parity tests                P(gain
 3. **Simulate** (`f1sim/sim.py`, specified in [docs/SIM_SPEC.md](docs/SIM_SPEC.md)): all cars lap by lap, interacting
    through traffic, passes, pit stops and safety-car queues.
 4. **Port** (`web/src/sim/`): the same algorithm in TypeScript with a seeded RNG. Python stays the source of truth:
-   vitest checks the port against Python golden outputs for all 14 races (noise-free lap times within 1e-6 s and
+   vitest checks the port against Python golden outputs for all 17 races (noise-free lap times within 1e-6 s and
    identical order; 2,000-run Monte Carlo means within 0.15 places).
 5. **App** (`web/`): static Vite + React, no backend. Each race file carries its fitted model, so the browser needs
    nothing else. A what-if for a 70-lap, 20-car race (2 x 1,000 runs) takes about 0.45 s in Chrome, roughly 4,400
@@ -122,7 +122,7 @@ print(res.position_distribution()["NOR"])
 
 ### Race data and deploy
 The race files in `web/public/data/races/` are written by `f1sim export`, which also maintains `index.json`
-(schema: [docs/INTERFACE.md](docs/INTERFACE.md)). 14 dry races from 2023-2024 are included.
+(schema: [docs/INTERFACE.md](docs/INTERFACE.md)). 17 dry races from 2023-2025 are included.
 `.github/workflows/pages.yml` builds `web/` and deploys it to GitHub Pages on every push to `main`. Assets, race data
 and the simulator worker are resolved relative to the page, so the build works at the site root and under a subpath.
 

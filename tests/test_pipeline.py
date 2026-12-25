@@ -1,3 +1,5 @@
+import copy
+
 """End-to-end on the offline fixture: fit -> replay -> score -> export. Plus opt-in network test."""
 
 import json
@@ -219,3 +221,14 @@ def test_parity_fixtures_are_current():
                 assert np.allclose(x, y, atol=1e-7, equal_nan=True)
             else:
                 assert np.allclose(a["mean_pos"], b["mean_pos"], atol=1e-9)
+
+
+def test_export_keeps_a_red_flag_without_a_schedule(race, tmp_path):
+    """Suzuka 2024: flagged on lap 1, every car waits in the pit lane and starts lap 2 from there."""
+    red = copy.deepcopy(race)
+    red.neutralisations = [{"type": "RED", "start_lap": 1, "end_lap": 1, "start_time_s": None}]
+    red.laps.loc[red.laps["lap"] == 1, "pit_in"] = True
+    red.laps.loc[red.laps["lap"] == 2, "pit_out"] = True
+    doc = json.loads(export_race(2023, 2, tmp_path, race=red).read_text())
+    check_export(doc)
+    assert doc["neutralisations"] == [{"type": "RED", "start_lap": 1, "end_lap": 2, "laps": []}]

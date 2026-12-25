@@ -127,7 +127,8 @@ export function StrategyEditor(p: EditorProps) {
   const { race, draft } = p;
   const total = race.total_laps;
   const compounds = availableCompounds(race);
-  const hasNeutral = race.neutralisations.length > 0;
+  const hasNeutral = race.neutralisations.some((n) => n.laps.length > 0);
+  const redOnly = !hasNeutral && race.neutralisations.some((n) => n.type === "RED");
   return (
     <section className="panel editor-panel">
       <header className="panel-head">
@@ -213,7 +214,7 @@ export function StrategyEditor(p: EditorProps) {
       <div className="option">
         <span>
           <span className="label">Safety cars</span>
-          <small>{p.sc === "actual" ? (hasNeutral ? "As they happened in the real race" : "None in the real race") : p.sc === "random" ? "Drawn at random for each batch of runs" : "Green-flag race"}</small>
+          <small>{p.sc === "actual" ? (hasNeutral ? "As they happened in the real race" : redOnly ? "None in the real race; its red flag is not simulated" : "None in the real race") : p.sc === "random" ? "Drawn at random for each batch of runs" : "Green-flag race"}</small>
         </span>
         <div className="segmented" role="radiogroup" aria-label="Safety cars">
           {(["actual", "random", "none"] as ScMode[]).map((m) => (
