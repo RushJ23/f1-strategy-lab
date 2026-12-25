@@ -10,7 +10,11 @@ const signed = (x: number) => `${x < 0 ? "\u2212" : "+"}${Math.abs(x).toFixed(1)
 function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const opener = document.activeElement;
     box.current?.focus();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
