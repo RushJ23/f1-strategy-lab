@@ -1,0 +1,15 @@
+# Devin environment blueprint (https://docs.devin.ai/onboard-devin/environment/blueprints)
+# initialize: install tools at snapshot build time
+# maintenance: dependency install/update (shown to Devin at session start)
+# knowledge: reference commands, loaded into Devin's context
+initialize: |
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+
+maintenance: |
+  uv sync
+
+knowledge:
+  - name: lint
+    contents: uv run ruff check .
+  - name: test
+    contents: uv run pytest
