@@ -33,12 +33,16 @@ def main(argv: list[str] | None = None) -> None:
     w.add_argument("--sc", choices=("actual", "none", "random"), default="actual",
                    help="neutralisations: the real ones, none, or drawn at random per group of runs")
     w.add_argument("--runs", type=int, default=500)
+    w.add_argument("--from-lap", type=int, default=0,
+                   help="start from the real race state at the end of this lap (0 = from the grid)")
     w.add_argument("--seed", type=int, default=0)
     e = sub.add_parser("export", help="write web/public/data/races/<id>.json")
     e.add_argument("season", type=int, nargs="?")
     e.add_argument("round", type=int, nargs="?")
     e.add_argument("--all", action="store_true", help="export the whole M0 validation set")
     e.add_argument("--out", type=Path, default=None)
+    f = sub.add_parser("fixtures", help="write the golden outputs the TypeScript port is tested against")
+    f.add_argument("--out", type=Path, default=None)
     p = sub.add_parser("plots", help="write report plots to docs/img")
     p.add_argument("--sims", type=int, default=500)
     p.add_argument("--chart-race", default="2023-11")
@@ -73,7 +77,8 @@ def main(argv: list[str] | None = None) -> None:
 
         try:
             print(whatif_table(run_whatif(_races(args.race)[0], args.driver.upper(), parse_stints(args.stints),
-                                          sc=args.sc, runs=args.runs, seed=args.seed)))
+                                          sc=args.sc, runs=args.runs, seed=args.seed,
+                                          from_lap=args.from_lap)))
         except ValueError as err:
             ap.error(str(err))
     elif args.cmd == "export":
@@ -85,6 +90,11 @@ def main(argv: list[str] | None = None) -> None:
         for season, round_ in todo:
             path = export_race(season, round_, args.out or OUT_DIR)
             check_export(json.loads(path.read_text()))
+            print(f"wrote {path} ({path.stat().st_size / 1024:.0f} kB)")
+    elif args.cmd == "fixtures":
+        from .parity import FIXTURE_DIR, write_fixtures
+
+        for path in write_fixtures(args.out or FIXTURE_DIR):
             print(f"wrote {path} ({path.stat().st_size / 1024:.0f} kB)")
     elif args.cmd == "plots":
         from .plots import position_chart, scatter

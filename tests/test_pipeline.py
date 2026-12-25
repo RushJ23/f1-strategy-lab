@@ -150,3 +150,72 @@ def test_first_half_refit_uses_no_second_half_laps(race):
     cut = dataclasses.replace(race, laps=race.laps[race.laps["lap"] <= race.total_laps // 2].copy())
     a, b = fit_model(race, "half_all").to_dict(), fit_model(cut, "half_all").to_dict()
     assert a == b
+
+
+def test_max_from_lap():
+    from f1sim.whatif import align_to_history, max_from_lap
+
+    def st(*parts):
+        out = [{"compound": c, "start_lap": a, "end_lap": 0, "tyre_age_start": 0} for c, a in parts]
+        for s, nxt in zip(out, out[1:] + [{"start_lap": 51}]):
+            s["end_lap"] = nxt["start_lap"] - 1
+        return out
+
+    actual = st(("MEDIUM", 1), ("HARD", 18), ("SOFT", 40))
+    actual[0]["tyre_age_start"] = 3
+    assert max_from_lap(actual, actual, 50) == 49
+    assert max_from_lap(actual, st(("MEDIUM", 1), ("HARD", 21), ("SOFT", 40)), 50) == 16   # stop moved later
+    assert max_from_lap(actual, st(("MEDIUM", 1), ("HARD", 13), ("SOFT", 40)), 50) == 11   # stop moved earlier
+    assert max_from_lap(actual, st(("MEDIUM", 1), ("SOFT", 18), ("HARD", 40)), 50) == 16   # other tyre fitted
+    assert max_from_lap(actual, st(("MEDIUM", 1), ("HARD", 18)), 50) == 38                 # second stop dropped
+    assert max_from_lap(actual, st(("MEDIUM", 1), ("HARD", 18), ("SOFT", 40), ("SOFT", 46)), 50) == 44  # stop added
+    assert max_from_lap(actual, st(("HARD", 1), ("MEDIUM", 18)), 50) == 0                  # different start tyre
+    moved = st(("MEDIUM", 1), ("HARD", 21), ("SOFT", 40))
+    assert align_to_history(actual, moved, 16, 50)[0]["tyre_age_start"] == 3
+    assert align_to_history(actual, moved, 16, 50)[1]["tyre_age_start"] == 0
+    assert align_to_history(actual, moved, 0, 50) == moved
+    with pytest.raises(ValueError, match="start from lap 16 or earlier"):
+        align_to_history(actual, moved, 17, 50)
+
+
+def test_whatif_from_lap(race):
+    from f1sim.whatif import run_whatif, schedules
+
+    model = fit_model(race)
+    base = race.strategies()
+    first_stop = base["SAI"][0]["end_lap"]
+    stints = move_stop(base, "SAI", 0, first_stop + 2)["SAI"]
+    r = run_whatif(race, "SAI", stints, runs=40, seed=1, model=model, from_lap=first_stop - 1)
+    assert r["from_lap"] == first_stop - 1 and sum(r["whatif"]["dist"]) == pytest.approx(1.0)
+    assert r["whatif"]["stints"][0]["tyre_age_start"] == base["SAI"][0]["tyre_age_start"]
+    with pytest.raises(ValueError):
+        run_whatif(race, "SAI", stints, runs=10, model=model, from_lap=first_stop)
+    with pytest.raises(ValueError):
+        run_whatif(race, "SAI", stints, runs=10, model=model, from_lap=race.total_laps)
+    # the simulated race is the real one up to the start lap
+    res = replay(race, model, n_sims=3, from_lap=10)
+    real = race.laps[(race.laps["driver"] == "SAI") & (race.laps["lap"] <= 10)].sort_values("lap")["time_s"].to_numpy()
+    assert np.allclose(res.lap_times[:, res.drivers.index("SAI"), :10], real)
+    # random neutralisations never fall on laps that already happened
+    for sched, _ in schedules(race, model, "random", 200, seed=3, from_lap=20):
+        assert all(e["lap"] > 20 for e in sched)
+
+
+def test_parity_fixtures_are_current():
+    """The golden outputs checked into web/ must be what the simulator produces today."""
+    import json
+
+    from f1sim.parity import FIXTURE_DIR, build_fixtures
+
+    fresh = build_fixtures()
+    for name, doc in fresh.items():
+        stored = json.loads((FIXTURE_DIR / name).read_text())
+        assert [c["name"] for c in stored["cases"]] == [c["name"] for c in doc["cases"]]
+        for a, b in zip(stored["cases"], doc["cases"]):
+            if "final_pos" in a:
+                assert a["final_pos"] == b["final_pos"]
+                x = np.array([[np.nan if v is None else v for v in row] for row in a["lap_times"]])
+                y = np.array([[np.nan if v is None else v for v in row] for row in json.loads(json.dumps(b))["lap_times"]])
+                assert np.allclose(x, y, atol=1e-7, equal_nan=True)
+            else:
+                assert np.allclose(a["mean_pos"], b["mean_pos"], atol=1e-9)
