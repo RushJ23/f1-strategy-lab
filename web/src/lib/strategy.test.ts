@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseIndex, parseRace } from "./data";
 import {
-  addStop, decodeShare, encodeShare, fromLapLimit, movePit, removeStint, sameStrategy, setCompound, toDraft, toStints, validateStrategy,
+  addStop, decodeShare, defaultFromLap, encodeShare, fromLapLimit, movePit, removeStint, sameStrategy, setCompound, toDraft, toStints, validateStrategy,
   type ShareState,
 } from "./strategy";
 
@@ -31,9 +31,19 @@ describe("strategy editing", () => {
   });
 
   it("starts from the lap before the first real stop when nothing is changed, and from the grid when the start tyre is", () => {
-    expect(fromLapLimit(toDraft(actual), actual, hungary.total_laps)).toBe(actual[0].end_lap - 1);
+    expect(fromLapLimit(toDraft(actual), actual, hungary.total_laps)).toBe(hungary.total_laps - 1);
+    expect(defaultFromLap(toDraft(actual), actual, hungary.total_laps - 1)).toBe(actual[0].end_lap - 1);
+    expect(defaultFromLap(movePit(toDraft(actual), 0, 19), actual, 16)).toBe(16);
     const other = hungary.model.compounds.SOFT && actual[0].compound !== "SOFT" ? "SOFT" : "HARD";
     expect(fromLapLimit(setCompound(toDraft(actual), 0, other), actual, hungary.total_laps)).toBe(0);
+  });
+
+  it("keeps the real tyre sets of stints that an added stop pushes down the list, and survives an empty strategy", () => {
+    const used = actual.map((s, i) => ({ ...s, tyre_age_start: i === actual.length - 1 ? 4 : s.tyre_age_start }));
+    const last = used[used.length - 1];
+    const draft = [toDraft(used)[0], { compound: last.compound, start_lap: 5 }, ...toDraft(used).slice(1)];
+    expect(toStints(draft, used, hungary.total_laps).at(-1)!.tyre_age_start).toBe(4);
+    expect(addStop([], hungary)).toEqual([]);
   });
 
   it("adds and removes stops", () => {

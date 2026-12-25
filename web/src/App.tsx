@@ -8,7 +8,7 @@ import { loadIndex, loadRace } from "./lib/data";
 import { formatDate } from "./lib/format";
 import { useClock } from "./lib/hooks";
 import {
-  decodeShare, encodeShare, fromLapLimit, sameStrategy, toDraft, toStints, validateStrategy, type DraftStint, type ShareState,
+  decodeShare, defaultFromLap, encodeShare, fromLapLimit, sameStrategy, toDraft, toStints, validateStrategy, type DraftStint, type ShareState,
 } from "./lib/strategy";
 import { endTime } from "./lib/timing";
 import { activeNeutralisation, buildRaceView, ghostCar, leaderLap, type RaceView } from "./lib/view";
@@ -134,7 +134,7 @@ export function App() {
   const actual = entry?.driver.actual_strategy.stints ?? null;
   const errors = useMemo(() => (race && actual ? validateStrategy(draft, race) : []), [race, actual, draft]);
   const fromLimit = race && actual && errors.length === 0 ? fromLapLimit(draft, actual, race.total_laps) : 0;
-  const fromLap = Math.min(fromChoice ?? fromLimit, fromLimit);
+  const fromLap = Math.min(fromChoice ?? (actual ? defaultFromLap(draft, actual, fromLimit) : 0), fromLimit);
   const stints = useMemo(() => (race && actual ? toStints(draft, actual, race.total_laps) : []), [race, actual, draft]);
   const shareKey = race && selected ? encodeShare({ race: race.id, driver: selected, stints: draft, fromLap: fromChoice, sc, runs, seed }) : null;
 
@@ -185,7 +185,7 @@ export function App() {
   const whatIf = result && result.value.request.driver === selected ? result.value : null;
   const stale = result !== null && result.key !== shareKey;
   const ghost = useMemo(
-    () => (whatIf && entry ? ghostCar({ driver: entry.driver.code, laps: whatIf.ghost.laps, stints: whatIf.stints }, entry.car) : null),
+    () => (whatIf && entry ? ghostCar({ driver: entry.driver.code, laps: whatIf.ghost.laps, stints: whatIf.stints }, entry.car, view ? endTime(view.leader) : Infinity) : null),
     [whatIf, entry],
   );
   // A ghost slower than the whole field finishes after the real race does.

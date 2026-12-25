@@ -72,12 +72,22 @@ export function buildRaceView(race: Race): RaceView {
   };
 }
 
-export function ghostCar(sim: SimResult, real: Car): Car {
+/**
+ * The simulator runs every car to full distance; on track a car stops the first time it crosses
+ * the line after the winner's flag (`flagTime`), so a lapped ghost does fewer laps, as real cars do.
+ */
+export function ghostCar(sim: SimResult, real: Car, flagTime = Infinity): Car {
+  let start = 0;
+  const laps = sim.laps.filter((l) => {
+    const runs = start < flagTime;
+    start += l.time_s;
+    return runs;
+  });
   return {
     ...real,
-    trace: buildTrace(sim.laps),
-    pitIn: sim.laps.map((l) => l.pit_in ?? false),
-    pitOut: sim.laps.map((l) => l.pit_out ?? false),
+    trace: buildTrace(laps),
+    pitIn: laps.map((l) => l.pit_in ?? false),
+    pitOut: laps.map((l) => l.pit_out ?? false),
   };
 }
 

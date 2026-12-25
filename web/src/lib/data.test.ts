@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseIndex, parseRace } from "./data";
 import { computeStandings } from "./timing";
-import { buildRaceView } from "./view";
+import { buildRaceView, ghostCar } from "./view";
 
 const dir = fileURLToPath(new URL("../../public/data/races/", import.meta.url));
 const read = (file: string): unknown => JSON.parse(readFileSync(dir + file, "utf8"));
@@ -72,5 +72,18 @@ describe("loader tolerance", () => {
   it("rejects files it cannot draw", () => {
     expect(() => parseRace({ ...base, track: {} })).toThrow(/outline/);
     expect(() => parseRace(null)).toThrow();
+  });
+});
+
+describe("ghost car", () => {
+  it("stops at the first line crossing after the winner's flag, as lapped cars do", () => {
+    const view = buildRaceView(parseRace(JSON.parse(readFileSync(new URL("../../public/data/races/2023-11-hungarian.json", import.meta.url), "utf8"))));
+    const real = view.cars[0];
+    const laps = Array.from({ length: 10 }, (_, i) => ({ lap: i + 1, time_s: 100, position: 1 }));
+    const sim = { driver: real.code, laps, stints: [] };
+    expect(ghostCar(sim, real).trace.laps).toBe(10);
+    expect(ghostCar(sim, real, 850).trace.laps).toBe(9); // lap 9 ends at 900 s, after the flag at 850 s
+    expect(ghostCar(sim, real, 900).trace.laps).toBe(9);
+    expect(ghostCar(sim, real, 901).trace.laps).toBe(10);
   });
 });

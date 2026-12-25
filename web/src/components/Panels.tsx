@@ -207,7 +207,7 @@ export function StrategyEditor(p: EditorProps) {
             value={p.fromLap}
             onChange={(e) => p.onFromLap(e.target.value === "" ? 0 : Math.min(p.fromLimit, Math.max(0, Math.round(Number(e.target.value)))))}
           />
-          <button className={p.fromAuto ? "is-on" : ""} onClick={() => p.onFromLap(null)} title={`Lap before the first changed stop (lap ${p.fromLimit})`}>Auto</button>
+          <button className={p.fromAuto ? "is-on" : ""} onClick={() => p.onFromLap(null)} title="Lap before the first changed stop">Auto</button>
         </div>
       </div>
       <div className="option">

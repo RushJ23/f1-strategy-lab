@@ -18,13 +18,13 @@ export const toDraft = (stints: Stint[]): DraftStint[] => stints.map((s) => ({ c
 /** Full stints for the simulator. A stint left as raced keeps the real (possibly used) tyre set. */
 export function toStints(draft: DraftStint[], actual: Stint[], totalLaps: number): Stint[] {
   return draft.map((s, i) => {
-    const real = actual[i];
-    const same = real && real.compound === s.compound && real.start_lap === s.start_lap;
+    // matched by lap, not by index: adding or removing an earlier stop leaves later tyre sets alone
+    const real = actual.find((a) => a.compound === s.compound && a.start_lap === s.start_lap);
     return {
       compound: s.compound,
       start_lap: s.start_lap,
       end_lap: i + 1 < draft.length ? draft[i + 1].start_lap - 1 : totalLaps,
-      tyre_age_start: same ? real.tyre_age_start : 0,
+      tyre_age_start: real ? real.tyre_age_start : 0,
     };
   });
 }
@@ -56,10 +56,12 @@ export function validateStrategy(draft: DraftStint[], race: Race): string[] {
 }
 
 /** Latest lap the what-if can start from: the lap before the first stop that differs from the real race. */
-export function fromLapLimit(draft: DraftStint[], actual: Stint[], totalLaps: number): number {
-  if (sameStrategy(draft, actual)) return actual.length > 1 ? Math.max(0, actual[1].start_lap - 2) : 0;
-  return maxFromLap(actual, toStints(draft, actual, totalLaps), totalLaps);
-}
+export const fromLapLimit = (draft: DraftStint[], actual: Stint[], totalLaps: number): number =>
+  maxFromLap(actual, toStints(draft, actual, totalLaps), totalLaps);
+
+/** Start lap used unless the user picks one: `limit`, or the lap before the first real stop when nothing is changed. */
+export const defaultFromLap = (draft: DraftStint[], actual: Stint[], limit: number): number =>
+  sameStrategy(draft, actual) ? (actual.length > 1 ? Math.max(0, actual[1].start_lap - 2) : 0) : limit;
 
 export function movePit(draft: DraftStint[], stop: number, pitLap: number): DraftStint[] {
   return draft.map((s, i) => (i === stop + 1 ? { ...s, start_lap: pitLap + 1 } : s));
@@ -77,6 +79,7 @@ export function addStop(draft: DraftStint[], race: Race): DraftStint[] {
     if (ends[i] - d.start_lap > ends[longest] - draft[longest].start_lap) longest = i;
   });
   const s = draft[longest];
+  if (!s) return draft;
   if (ends[longest] - s.start_lap < 1) return draft;
   const options = availableCompounds(race);
   const used = new Set(draft.map((d) => d.compound));
