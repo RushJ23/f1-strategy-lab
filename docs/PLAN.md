@@ -19,8 +19,8 @@ strategies) and models the field (traffic, overtaking difficulty, SC), plus grea
 | # | Milestone | Status | Devin session | PR |
 |---|-----------|--------|---------------|----|
 | M0 | Feasibility spike: ingest + fit + sim + validation harness (go/kill) | done (GO) | 72443327 | #2 |
-| M1a | Web shell: race picker, track map + real/ghost car animation from mock/real export JSON | PR open, waits on #2 | 544f083e | #1 |
-| M1b | TS sim port (Web Worker), strategy editor, MC results panel, deploy | todo | | |
+| M1a | Web shell: race picker, track map + real/ghost car animation from mock/real export JSON | done, live | 544f083e | #1 |
+| M1b | TS sim port (Web Worker), strategy editor, MC results panel, deploy | running | | |
 | M2 | Famous what-ifs gallery + shareable links + README GIF + LinkedIn storyboard | todo | | |
 
 ## M0 go/kill criteria (finalised)
@@ -58,3 +58,4 @@ Classified finishers only (exclude DNFs from scoring; DNFs are kept in the sim a
   changes strategy, not car speed). Famous calls move the expected way but sit within model error, so M1 shows
   **distributions**, and what-ifs start from the decision lap. Independent review (Devin 9324b406): metrics reproduce exactly,
   no leakage found; one blocking bug (an empty SC schedule replays the real SCs) sent back for a fix.
+- 2026-12-25: GitHub Pages enabled (workflow build). Live: https://rushj23.github.io/f1-strategy-lab/ (site is public; repo stays private).

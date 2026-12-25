@@ -23,8 +23,8 @@ GitHub Pages workflow). This milestone turns it into the real product and puts i
 4. **Ghost car**: drive it from a real simulated lap-time trace: the median-outcome run of the what-if. Show the live delta and
    position on the timing tower (ghost shown as an extra row, styled distinctly). Real car keeps real data.
 5. **Shareable URL state**: race + driver + strategy + options encoded in the URL hash, so a link reproduces the what-if.
-6. **Deploy**: make sure the GitHub Pages workflow deploys `main` and the site works under the repo subpath. If Pages cannot be
-   enabled from your side (private repo / permissions), say so precisely in the PR. Also produce a working
+6. **Deploy**: Pages is already enabled and live at https://rushj23.github.io/f1-strategy-lab/ (deploys on push to main).
+   Keep it working under the subpath (workers/wasm/asset paths included). Also produce a working
    `npm run build && npx serve dist` check. Mention the expected live URL.
 7. Performance: 1000 MC runs of a 70-lap, 20-car race must finish in under ~3 s in a laptop browser; report the measured time.
 
