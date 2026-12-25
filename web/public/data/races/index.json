@@ -1,0 +1,26 @@
+[
+  {
+    "id": "2023-9-austria",
+    "season": 2023,
+    "round": 9,
+    "name": "Austrian Grand Prix",
+    "country": "Austria",
+    "date": "2023-07-02"
+  },
+  {
+    "id": "2023-11-hungary",
+    "season": 2023,
+    "round": 11,
+    "name": "Hungarian Grand Prix",
+    "country": "Hungary",
+    "date": "2023-07-23"
+  },
+  {
+    "id": "2024-20-mexico",
+    "season": 2024,
+    "round": 20,
+    "name": "Mexico City Grand Prix",
+    "country": "Mexico",
+    "date": "2024-10-27"
+  }
+]
