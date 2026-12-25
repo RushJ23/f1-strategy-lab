@@ -43,6 +43,14 @@ Classified finishers only (exclude DNFs from scoring; DNFs are kept in the sim a
 
 ## Decisions log
 - 2026-12-25: Python sim is source of truth; web uses static JSON + TS port (no backend, free hosting). Revisit if parity is painful.
+- 2026-12-25 (M0): ingest uses OpenF1 + Jolpica-F1 instead of FastF1. FastF1's live-timing archive needs an F1 account
+  (401 without credentials). Jolpica gives lap times, positions, pit stops, grid, results, qualifying; OpenF1 gives
+  stints/compounds, race control (SC/VSC/red), team colours and car location for the outline. Responses are cached under
+  `.cache/` (gitignored); tests run offline on a fixture.
+- 2026-12-25 (M0): validation scores drivers who completed >= 95% of the distance; cars that retired but are officially
+  classified are simulated as retirements, not scored.
+- 2026-12-25 (M0): result is GO on the in-race pace model, with gap accuracy failing under the first-half-pace
+  leakage guard. See `docs/M0_REPORT.md`.
 - 2026-12-25: Data source is OpenF1 + Jolpica, not FastF1 (FastF1 archive now needs an F1 login).
 - 2026-12-25: **M0 verdict: GO (with caveats).** 10 races, pace fitted from the race's clean-air laps: median position error 1.0,
   Spearman 0.97, top-10 gap error 4.3 s (baselines: grid 2.0 / 0.79). Out-of-sample (whole model refit on first-half laps):

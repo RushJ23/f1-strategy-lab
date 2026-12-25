@@ -22,8 +22,16 @@ What-if race re-simulator for real F1 races: change a driver's strategy, Monte C
 - install: `uv sync`
 - test:    `uv run pytest`
 - lint:    `uv run ruff check .`
-- run:     `uv run python -m app`
+- validate: `uv run python -m f1sim validate` (all M0 races; `--races 2023-11,2024-1` for a subset; needs `.cache/` or network)
+- calls:    `uv run python -m f1sim calls` (famous strategy calls)
+- whatif:   `uv run python -m f1sim whatif 2023-2 --driver SAI --stints "MEDIUM:1-17,HARD:18-50" --sc actual|none|random --runs 500`
+- export:   `uv run python -m f1sim export <season> <round>` (or `--all`) -> `web/public/data/races/`
+- plots:    `uv run python -m f1sim plots` -> `docs/img/`
+- network tests: `F1SIM_NETWORK=1 uv run pytest -m network` (skipped by default and in CI)
 
 ## Layout
+- `f1sim/` — Python simulator: `ingest` (OpenF1 + Jolpica), `fit`, `sim` (pure core, spec in `docs/SIM_SPEC.md`), `validate`, `calls`, `whatif`, `export`
+- `tests/` — offline tests; `tests/fixtures/` holds one processed race
+- `web/public/data/races/` — exported race JSON (schema in `docs/INTERFACE.md`)
 - `docs/PLAN.md` — milestones and status (orchestrator keeps this current)
 - `docs/briefs/` — the task briefs given to Devin, one per session
