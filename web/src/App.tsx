@@ -209,6 +209,8 @@ export function App() {
   }, [ghost, whatIf, entry, clock]);
   const openCard = (link: string) => {
     setOverlay(null);
+    // Back returns to the setup that was open before the card
+    if (shareKey) history.pushState(null, "", location.href);
     openShare({ ...decodeShare(link), play: true });
   };
 
