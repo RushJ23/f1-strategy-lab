@@ -239,7 +239,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Focused controls keep their own keys.
-      if (e.target instanceof Element && e.target.closest("button, input, select, textarea, [role=button]")) return;
+      if (e.target instanceof Element && e.target.closest("button, input, select, textarea, [role=button], [role=dialog]")) return;
       if (e.code === "Space") {
         e.preventDefault();
         clock.toggle();
