@@ -47,7 +47,7 @@ the flag; `null` for lapped cars and retirements). `track.outline` has 600 point
 | `compounds.<C>.cliff_lap`, `.cliff_slope_s_per_lap` | Optional extra slope after `cliff_lap` (`null` = no cliff) |
 | `compounds.<C>.n_laps_fitted` | Clean laps behind the fit (0 = compound not seen, average of the others) |
 | `driver_pace_s.<CODE>` | Driver + car offset, negative = faster |
-| `pace_source` | `race`, `half`, `quali` or `none` (exports use `race`) |
+| `pace_source` | `race`, `half`, `half_all`, `quali` or `none` (exports use `race`) |
 | `lap_noise_sd_s` | Lap-to-lap noise (residual sd of the pace fit) |
 | `pit_loss_s`, `pit_in_loss_s`, `pit_out_loss_s`, `pit_loss_sd_s` | Green-flag stop cost: total, in-lap part, out-lap part, spread |
 | `pit_lane_time_s` | Median pit-lane traversal incl. stationary time (from timing data) |

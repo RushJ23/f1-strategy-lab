@@ -79,6 +79,11 @@ loss against cars still driving at catch-up pace, then rejoins a queue it would 
 `random_sc_prob_per_lap` (3-5 laps, first lap partial) or a VSC with `random_vsc_prob_per_lap` (2 laps).
 These two rates are placeholders in M0 (0.01 each), not fitted.
 
+`simulate` takes one schedule shared by all of its runs. A Monte Carlo over safety cars is therefore an outer loop
+(`f1sim/whatif.py`, CLI `whatif --sc random`): draw `D = min(runs, 50)` schedules, run `runs / D` simulations on each
+with seed `seed + k`, and concatenate. An empty schedule (`[]`) means no neutralisation at all; only `None` means
+"use the real one".
+
 ## Outputs
 `lap_times[sim, driver, lap]`, `cum_times[...]`, `positions[...]`, `final_pos[sim, driver]`.
 `SimResult.summary()` gives the point prediction used in validation: drivers ranked by mean finishing position, and

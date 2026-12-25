@@ -13,6 +13,7 @@ interacting. Replaying 10 dry 2023-2024 races with the real strategies and safet
 | Target | <= 1.5 | >= 0.80 | <= 10 s |
 | Simulator, pace from the race's clean-air laps | 1.0 | 0.97 | 4.3 s |
 | Simulator, pace from first-half laps only | 1.0 | 0.91 | 11.4 s |
+| Simulator, whole model refitted on first-half laps | 1.0 | 0.91 | 10.2 s |
 | Baseline: finish = grid | 2.0 | 0.79 | |
 | Baseline: finish = order after lap 1 | 2.0 | 0.82 | |
 
@@ -27,6 +28,7 @@ uv run ruff check .
 uv run python -m f1sim validate            # metrics table for the 10 M0 races (downloads + caches on first run)
 uv run python -m f1sim validate --races 2023-11,2024-1
 uv run python -m f1sim calls               # famous strategy calls
+uv run python -m f1sim whatif 2023-2 --driver SAI --stints "MEDIUM:1-17,HARD:18-50" --sc random --runs 500
 uv run python -m f1sim export 2023 11      # web/public/data/races/2023-11-hungarian.json
 uv run python -m f1sim plots               # docs/img/*.png
 ```

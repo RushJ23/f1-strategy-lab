@@ -6,14 +6,16 @@ coin-flips). Details and evidence below. Everything here is reproduced by `uv ru
 
 ## Result against the criteria (docs/PLAN.md)
 
-| Criterion | Threshold | Race-fitted pace | First-half pace (leakage guard) |
-|---|---|---|---|
-| Median abs finishing-position error | <= 1.5 | **1.0** pass | **1.0** pass |
-| Mean per-race Spearman rho | >= 0.80 | **0.97** pass | **0.91** pass |
-| Median abs gap-to-winner error, top 10 | <= 10 s | **4.3 s** pass | **11.4 s** fail |
-| Famous calls move in the expected direction | >= 2 | 2 of 2, small effects | |
+| Criterion | Threshold | Race-fitted pace | First-half pace (leakage guard) | First-half refit (stricter guard) |
+|---|---|---|---|---|
+| Median abs finishing-position error | <= 1.5 | **1.0** pass | **1.0** pass | **1.0** pass |
+| Mean per-race Spearman rho | >= 0.80 | **0.97** pass | **0.91** pass | **0.91** pass |
+| Median abs gap-to-winner error, top 10 | <= 10 s | **4.3 s** pass | **11.4 s** fail | **10.2 s** fail |
+| Famous calls move in the expected direction | >= 2 | 2 of 2, small effects | | |
 
-Seeds 1-3 give the same picture (race pace 1.0 / 0.96 / 3.9 s; first-half pace 1.0 / 0.91 / 10.6-11.3 s).
+Seeds 1-3 give the same picture for race pace (1.0 / 0.96 / 3.9 s) and first-half pace (1.0 / 0.91 / 10.6-11.3 s).
+The first-half refit sits on the 10 s line: 10.2 s on seed 0 and 9.5, 8.8 and 10.0 s on seeds 1-3, so its gap result
+is a marginal fail, not a clear one in either direction.
 
 ## Method
 
@@ -47,15 +49,20 @@ drivers who completed at least 95% of the distance (188 driver-races).
 ## Leakage guard: what is fitted from what
 
 Finishing positions and final gaps are never fitted. The risk is subtler: driver pace fitted on a race's own laps
-already contains most of the result, because the sum of a driver's lap times *is* his race time. So four pace
-variants are reported, everything else identical:
+already contains most of the result, because the sum of a driver's lap times *is* his race time. So five
+variants are reported:
 
 | Variant | Driver pace comes from |
 |---|---|
 | race pace | clean-air laps of the whole race (the M0 criterion as written in PLAN.md) |
-| 1st-half pace | clean-air laps of the first half only; the second half is out of sample for pace |
+| 1st-half pace | clean-air laps of the first half only. Only driver pace is held out: base lap, fuel, tyres, noise, pit loss, overtaking and dirty air are still fitted on the whole race |
+| 1st-half refit | the stricter guard: **every** fitted parameter comes from laps <= total_laps // 2 (no quadratic or cliff tyre terms, since half a race rarely supports them) |
 | quali pace | qualifying gaps to pole (best of Q1-Q3), no race laps |
 | no pace | all drivers equal: only grid, strategy, tyres, traffic and safety cars |
+
+Every variant, including the first-half refit, replays the real pit laps, retirement laps and per-lap SC/VSC
+slow-down, so gaps across neutralised laps are partly in sample for all of them. The first-half refit also takes the
+median pit-lane duration from the whole race (it is exported but not used by the simulator).
 
 and three baselines without the simulator: ranking the fitted race-pace offsets ("pace rank"), the grid, and the
 order after lap 1.
@@ -66,24 +73,25 @@ Each cell: median abs position error / Spearman rho / median abs gap-to-winner e
 
 Cells: median abs position error / Spearman rho (/ median abs gap-to-winner error, top 10).
 
-| Race | n | sim (race pace) | sim (1st-half pace) | sim (quali pace) | sim (no pace) | pace rank, no sim | grid | after lap 1 |
-|---|---|---|---|---|---|---|---|---|
-| 2023 Bahrain | 17 | 0.0 / 0.96 / 6.8 s | 1.0 / 0.95 / 29.9 s | 1.0 / 0.85 / 12.6 s | 1.0 / 0.92 / 32.8 s | 2.0 / 0.80 | 2.0 / 0.71 | 2.0 / 0.80 |
-| 2023 Saudi Arabian | 18 | 0.0 / 0.98 / 2.1 s | 1.0 / 0.93 / 6.1 s | 1.0 / 0.93 / 8.1 s | 1.5 / 0.86 / 17.5 s | 1.0 / 0.93 | 2.0 / 0.68 | 2.0 / 0.82 |
-| 2023 Spanish | 20 | 1.0 / 0.94 / 2.1 s | 2.0 / 0.82 / 8.7 s | 2.5 / 0.72 / 16.0 s | 3.0 / 0.84 / 43.6 s | 2.0 / 0.86 | 2.5 / 0.60 | 3.0 / 0.77 |
-| 2023 Austrian | 19 | 1.0 / 0.97 / 5.8 s | 1.0 / 0.95 / 12.3 s | 2.0 / 0.89 / 15.4 s | 2.0 / 0.68 / 19.8 s | 1.0 / 0.97 | 3.0 / 0.78 | 1.0 / 0.75 |
-| 2023 Hungarian | 18 | 1.0 / 0.94 / 2.0 s | 1.0 / 0.91 / 8.9 s | 2.0 / 0.73 / 24.0 s | 2.0 / 0.72 / 24.9 s | 1.5 / 0.90 | 2.0 / 0.65 | 2.0 / 0.78 |
-| 2023 Abu Dhabi | 20 | 0.0 / 0.99 / 2.2 s | 1.0 / 0.96 / 4.0 s | 2.0 / 0.85 / 8.2 s | 2.0 / 0.80 / 11.3 s | 1.0 / 0.92 | 2.0 / 0.88 | 2.0 / 0.88 |
-| 2024 Bahrain | 20 | 0.5 / 0.96 / 5.4 s | 1.0 / 0.95 / 16.9 s | 2.0 / 0.92 / 13.9 s | 2.0 / 0.93 / 17.2 s | 1.0 / 0.93 | 2.0 / 0.89 | 2.0 / 0.86 |
-| 2024 Spanish | 20 | 0.0 / 0.98 / 16.0 s | 1.0 / 0.95 / 5.3 s | 1.0 / 0.97 / 12.1 s | 2.0 / 0.78 / 8.5 s | 1.0 / 0.97 | 2.0 / 0.95 | 1.0 / 0.93 |
-| 2024 Austrian | 19 | 0.0 / 0.97 / 10.8 s | 1.0 / 0.95 / 19.7 s | 1.0 / 0.95 / 8.5 s | 1.0 / 0.84 / 22.4 s | 1.0 / 0.92 | 2.0 / 0.89 | 1.0 / 0.86 |
-| 2024 Mexico City | 17 | 1.0 / 0.97 / 2.1 s | 3.0 / 0.73 / 14.5 s | 2.0 / 0.87 / 12.1 s | 1.0 / 0.80 / 30.0 s | 1.0 / 0.94 | 1.0 / 0.85 | 1.0 / 0.79 |
-| **Pooled** | | **1.0 / 0.97 / 4.3 s** | **1.0 / 0.91 / 11.4 s** | **2.0 / 0.87 / 12.2 s** | **2.0 / 0.82 / 19.4 s** | **1.0 / 0.91** | **2.0 / 0.79** | **2.0 / 0.82** |
+| Race | n | sim (race pace) | sim (1st-half pace) | sim (1st-half refit) | sim (quali pace) | sim (no pace) | pace rank, no sim | grid | after lap 1 |
+|---|---|---|---|---|---|---|---|---|---|
+| 2023 Bahrain | 17 | 0.0 / 0.96 / 6.8 s | 1.0 / 0.95 / 29.9 s | 1.0 / 0.96 / 28.7 s | 1.0 / 0.85 / 12.6 s | 1.0 / 0.92 / 32.8 s | 2.0 / 0.80 | 2.0 / 0.71 | 2.0 / 0.80 |
+| 2023 Saudi Arabian | 18 | 0.0 / 0.98 / 2.1 s | 1.0 / 0.93 / 6.1 s | 1.0 / 0.88 / 6.3 s | 1.0 / 0.93 / 8.1 s | 1.5 / 0.86 / 17.5 s | 1.0 / 0.93 | 2.0 / 0.68 | 2.0 / 0.82 |
+| 2023 Spanish | 20 | 1.0 / 0.94 / 2.1 s | 2.0 / 0.82 / 8.7 s | 2.0 / 0.84 / 9.5 s | 2.5 / 0.72 / 16.0 s | 3.0 / 0.84 / 43.6 s | 2.0 / 0.86 | 2.5 / 0.60 | 3.0 / 0.77 |
+| 2023 Austrian | 19 | 1.0 / 0.97 / 5.8 s | 1.0 / 0.95 / 12.3 s | 1.0 / 0.95 / 12.8 s | 2.0 / 0.89 / 15.4 s | 2.0 / 0.68 / 19.8 s | 1.0 / 0.97 | 3.0 / 0.78 | 1.0 / 0.75 |
+| 2023 Hungarian | 18 | 1.0 / 0.94 / 2.0 s | 1.0 / 0.91 / 8.9 s | 1.0 / 0.94 / 6.2 s | 2.0 / 0.73 / 24.0 s | 2.0 / 0.72 / 24.9 s | 1.5 / 0.90 | 2.0 / 0.65 | 2.0 / 0.78 |
+| 2023 Abu Dhabi | 20 | 0.0 / 0.99 / 2.2 s | 1.0 / 0.96 / 4.0 s | 1.0 / 0.95 / 3.7 s | 2.0 / 0.85 / 8.2 s | 2.0 / 0.80 / 11.3 s | 1.0 / 0.92 | 2.0 / 0.88 | 2.0 / 0.88 |
+| 2024 Bahrain | 20 | 0.5 / 0.96 / 5.4 s | 1.0 / 0.95 / 16.9 s | 1.0 / 0.97 / 9.4 s | 2.0 / 0.92 / 13.9 s | 2.0 / 0.93 / 17.2 s | 1.0 / 0.93 | 2.0 / 0.89 | 2.0 / 0.86 |
+| 2024 Spanish | 20 | 0.0 / 0.98 / 16.0 s | 1.0 / 0.95 / 5.3 s | 1.0 / 0.95 / 6.1 s | 1.0 / 0.97 / 12.1 s | 2.0 / 0.78 / 8.5 s | 1.0 / 0.97 | 2.0 / 0.95 | 1.0 / 0.93 |
+| 2024 Austrian | 19 | 0.0 / 0.97 / 10.8 s | 1.0 / 0.95 / 19.7 s | 1.0 / 0.96 / 18.6 s | 1.0 / 0.95 / 8.5 s | 1.0 / 0.84 / 22.4 s | 1.0 / 0.92 | 2.0 / 0.89 | 1.0 / 0.86 |
+| 2024 Mexico City | 17 | 1.0 / 0.97 / 2.1 s | 3.0 / 0.73 / 14.5 s | 3.0 / 0.69 / 12.2 s | 2.0 / 0.87 / 12.1 s | 1.0 / 0.80 / 30.0 s | 1.0 / 0.94 | 1.0 / 0.85 | 1.0 / 0.79 |
+| **Pooled** | | **1.0 / 0.97 / 4.3 s** | **1.0 / 0.91 / 11.4 s** | **1.0 / 0.91 / 10.2 s** | **2.0 / 0.87 / 12.2 s** | **2.0 / 0.82 / 19.4 s** | **1.0 / 0.91** | **2.0 / 0.79** | **2.0 / 0.82** |
 
     | Pooled | mean abs pos err | within 1 place | mean lap-by-lap pos err |
     |---|---|---|---|
     | race | 0.91 | 78% | 1.18 |
     | half | 1.56 | 64% |  |
+    | half_all | 1.60 | 60% |  |
     | quali | 2.03 | 49% |  |
     | none | 2.32 | 46% |  |
     | pace_rank | 1.55 | 57% |  |
@@ -99,6 +107,9 @@ What the numbers say:
   within one place; running the race with strategies, traffic and safety cars gets 0.91 and 78%.
 - **Out of sample for pace it still orders the field well** (first-half pace: rho 0.91, 64% within one place, against
   0.82 and 46% for "order after lap 1"), but gaps degrade to 11.4 s, just outside the 10 s line.
+- **Holding out the whole model changes little.** Refitting every parameter on first-half laps gives 1.0 / 0.91 /
+  10.2 s (mean error 1.60, 60% within one place), about the same as holding out pace alone. So the in-sample
+  advantage of the headline figure comes from driver pace, not from the tyre, fuel or overtaking parameters.
 - **Without race pace it is not good enough.** Qualifying pace gives median error 2.0 (1.5 on some seeds) and no
   better gaps; with no pace at all the simulator is no better than the after-lap-1 baseline.
 - Lap-by-lap, the median simulated position is on average 1.18 places from the real one.
@@ -149,14 +160,39 @@ Patterns:
   biggest single source of large errors and are fine to leave out of a strategy what-if tool.
 - **Cars that spend the race in traffic** have few clean laps, so their pace is poorly estimated and the gap to the
   car that held them up is wrong. Spain 2023 is the weakest race for this reason.
-- **Gap errors grow with anything out of sample**: 4 s with full-race pace, 11 s with first-half pace. Pace evolves
+- **Gap errors grow with anything out of sample**: 4 s with full-race pace, 10-11 s with first-half pace or a
+  first-half refit. Pace evolves
   through a race (track evolution, engine modes, lift-and-coast, cars managed to the flag once positions are set), and
   one constant offset per driver cannot follow that.
 - **Lap 1** is a noise term with a grid trend; real first laps have position changes the model can only reproduce on
   average.
 - **Overtaking is fitted on 16-47 passes per race**, so the per-track parameters are noisy.
-- The actual safety-car laps use the real per-lap slow-down; generated safety cars (what-if mode) use generic
-  factors, and the SC/VSC rates are placeholders. Not validated here.
+- The actual safety-car laps use the real per-lap slow-down; generated safety cars (what-if mode, below) use generic
+  factors, and the SC/VSC rates are placeholders (0.01 per lap each, the same for every track). Not validated here.
+- `sc.pit_loss_under_sc_s` in the export is informational: the simulator derives the cost of a stop under SC from
+  the pit loss and the lap's slow-down factor, so editing that field changes nothing.
+
+## What-if mode
+
+`uv run python -m f1sim whatif <season-round> --driver X --stints "MEDIUM:1-17,HARD:18-50" --sc actual|none|random
+--runs N` replaces one driver's strategy and compares it with the real one over paired runs (same seeds, same
+schedules). `--sc none` runs with no neutralisation. `--sc random` draws up to 50 schedules from the model's SC/VSC
+rates and splits the runs between them, because `simulate` shares one schedule across its runs. Real retirements are
+kept in all three modes.
+
+Example, 2023 Saudi Arabia, Sainz stopping on lap 17 instead of 15 (500 runs, seed 0):
+
+| SC mode | Mean finish, real strategy | Mean finish, what-if | What-if ahead / behind in paired runs |
+|---|---|---|---|
+| actual (SC called on lap 18) | 5.66 | 5.17 | 49% / 11% |
+| none | 5.13 | 5.20 | 19% / 23% |
+| random (50 draws, 37 with an SC or VSC) | 5.02 | 5.21 | 20% / 27% |
+
+This shows the mode runs and that the three options differ; it is not a validation. The random rates are
+placeholders, so the share of runs with a safety car (37 of 50 draws here) is not calibrated to any track.
+
+Before this section was added, `replay(..., schedule=[])` fell back to the real neutralisations because an empty list
+is falsy. Nothing in the validation, calls or exports passed an empty schedule, and all their numbers are unchanged.
 
 ## Recommendation: GO
 
@@ -166,7 +202,8 @@ baseline including a ranking by the same fitted pace.
 
 The caveats that should shape M1:
 1. **Use full-race pace in the product**, which is legitimate for a re-simulator of a finished race, and present
-   outcomes as distributions. With pace held out of sample the gap criterion fails (11.4 s), so the 4.3 s figure
+   outcomes as distributions. With pace held out of sample the gap criterion fails (11.4 s; 10.2 s when the whole model is refitted on
+   first-half laps), so the 4.3 s figure
    partly reflects pace being fitted on the laps being replayed.
 2. **Do not sell single-position precision in close fights.** In both famous calls the effect has the right sign
    but the baseline probability disagrees with what happened. Counterfactuals worth about 1-2 s read as "55/45", and

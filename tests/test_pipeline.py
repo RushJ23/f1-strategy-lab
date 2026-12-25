@@ -43,7 +43,7 @@ def test_score_is_perfect_for_the_real_order(race):
 def test_validate_race_has_all_variants(race, monkeypatch):
     monkeypatch.setattr("f1sim.validate.load_race", lambda s, r: race)
     out = validate_race((2023, 2, 30, 0))
-    assert set(out["variants"]) == {"race", "half", "quali", "none", "pace_rank", "grid", "lap1"}
+    assert set(out["variants"]) == {"race", "half", "half_all", "quali", "none", "pace_rank", "grid", "lap1"}
     assert all(0 <= v["pos_err_median"] < 10 and -1 <= v["rho"] <= 1 for v in out["variants"].values())
 
 
@@ -98,3 +98,55 @@ def test_ingest_live():
 
     race = load_race(2023, 11, refresh=True)
     assert race.total_laps == 70 and len(race.drivers) == 20 and len(race.outline) > 100
+
+
+def test_empty_schedule_means_no_safety_car(race):
+    model = fit_model(race)
+    actual = replay(race, model, n_sims=20, seed=0)
+    none = replay(race, model, n_sims=20, seed=0, schedule=[])
+    assert not np.array_equal(none.cum_times, actual.cum_times)
+    sc_lap = next(n["start_lap"] for n in race.neutralisations if n["type"] == "SC") + 1  # first full SC lap
+    i = next(k for k, d in enumerate(race.drivers) if d["scored"])
+    assert np.nanmedian(none.lap_times[:, i, sc_lap - 1]) < 0.85 * np.nanmedian(actual.lap_times[:, i, sc_lap - 1])
+    assert np.nanmax(none.lap_times[:, :, 1:]) < model.base_lap_s * 1.15 + model.pit_loss_s + 15  # no slow lap at all
+
+
+def test_empty_random_draw_is_not_replaced_by_the_real_schedule(race):
+    from f1sim.sim import random_schedule
+    from f1sim.whatif import schedules
+
+    model = fit_model(race)
+    model.sc.random_sc_prob_per_lap = model.sc.random_vsc_prob_per_lap = 0.0
+    assert random_schedule(model, race.total_laps, np.random.default_rng(0)) == []
+    plan = schedules(race, model, "random", runs=20, seed=0)
+    assert all(s == [] for s, _ in plan) and sum(n for _, n in plan) == 20
+    drawn = replay(race, model, n_sims=20, seed=0, schedule=plan[0][0])
+    assert np.array_equal(drawn.cum_times, replay(race, model, n_sims=20, seed=0, schedule=[]).cum_times)
+
+
+def test_whatif_modes(race):
+    from f1sim.whatif import parse_stints, run_whatif, whatif_table
+
+    model = fit_model(race)
+    stints = parse_stints("medium:1-20, HARD:21-50")
+    assert [s["compound"] for s in stints] == ["MEDIUM", "HARD"] and stints[1]["start_lap"] == 21
+    with pytest.raises(ValueError):
+        parse_stints("MEDIUM:1-20,HARD:25-50")
+    out = {sc: run_whatif(race, "SAI", stints, sc=sc, runs=40, seed=1, model=model) for sc in ("actual", "none", "random")}
+    for r in out.values():
+        assert r["whatif"]["stints"] == stints and sum(r["whatif"]["dist"]) == pytest.approx(1.0)
+        assert "what-if finishes ahead" in whatif_table(r)
+    assert out["random"]["sc_draws"] == 40
+    assert out["none"]["actual"]["median_gap_s"] != out["actual"]["actual"]["median_gap_s"]
+    again = run_whatif(race, "SAI", stints, sc="random", runs=40, seed=1, model=model)
+    assert again == out["random"]
+    with pytest.raises(ValueError):
+        run_whatif(race, "XXX", stints, model=model)
+
+
+def test_first_half_refit_uses_no_second_half_laps(race):
+    import dataclasses
+
+    cut = dataclasses.replace(race, laps=race.laps[race.laps["lap"] <= race.total_laps // 2].copy())
+    a, b = fit_model(race, "half_all").to_dict(), fit_model(cut, "half_all").to_dict()
+    assert a == b

@@ -17,13 +17,15 @@ DEFAULT_RACES = [
     (2023, 1), (2023, 2), (2023, 7), (2023, 9), (2023, 11), (2023, 22),
     (2024, 1), (2024, 10), (2024, 11), (2024, 20),
 ]
-VARIANTS = ("race", "half", "quali", "none")
+VARIANTS = ("race", "half", "half_all", "quali", "none")
 GO = {"pos_err": 1.5, "rho": 0.80, "gap_err": 10.0}
 
 
 def replay(race: RaceData, model: RaceModel, n_sims: int = 200, seed: int = 0, strategies=None,
-           from_lap: int = 0, **kw) -> SimResult:
+           from_lap: int = 0, schedule: list[dict] | None = None, **kw) -> SimResult:
     """Simulate ``race`` with its actual grid, retirements and neutralisations (and actual strategies by default).
+
+    schedule=None replays the real neutralisations; an explicit list (including ``[]`` = no SC/VSC) is used as given.
 
     from_lap > 0 starts from the real race state at the end of that lap instead of from the grid.
     """
@@ -35,9 +37,9 @@ def replay(race: RaceData, model: RaceModel, n_sims: int = 200, seed: int = 0, s
     return simulate(
         model, drivers,
         grid={d["code"]: d["grid"] for d in race.drivers},
-        strategies=strategies or race.strategies(),
+        strategies=race.strategies() if strategies is None else strategies,
         total_laps=race.total_laps,
-        schedule=kw.pop("schedule", None) or actual_schedule(race, model),
+        schedule=actual_schedule(race, model) if schedule is None else schedule,
         retirements={d["code"]: d["laps_completed"] for d in race.drivers if not d["scored"]},
         n_sims=n_sims, seed=seed, **kw,
     )
@@ -128,7 +130,8 @@ def run_validation(races=None, n_sims: int = 200, seed: int = 0, workers: int = 
 
 def metrics_table(results: list[dict]) -> str:
     """Markdown table: per race and pooled, sim variants and baselines."""
-    cols = [("race", "sim (race pace)"), ("half", "sim (1st-half pace)"), ("quali", "sim (quali pace)"),
+    cols = [("race", "sim (race pace)"), ("half", "sim (1st-half pace)"),
+            ("half_all", "sim (1st-half refit)"), ("quali", "sim (quali pace)"),
             ("none", "sim (no pace)"), ("pace_rank", "pace rank, no sim"), ("grid", "grid"), ("lap1", "after lap 1")]
     lines = [
         "Cells: median abs position error / Spearman rho (/ median abs gap-to-winner error, top 10).",

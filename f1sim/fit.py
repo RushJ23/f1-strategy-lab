@@ -190,12 +190,14 @@ def quali_pace(race: RaceData) -> dict[str, float]:
 
 def fit_model(race: RaceData, pace_source: str = "race") -> RaceModel:
     """Fit the full RaceModel. pace_source: 'race' (clean-air race laps), 'half' (first-half laps only),
-    'quali' (qualifying gaps) or 'none' (all drivers equal)."""
+    'half_all' (every parameter fitted on first-half laps only), 'quali' (qualifying gaps) or 'none' (all equal)."""
     laps = annotate_laps(race)
+    if pace_source == "half_all":  # stricter guard: nothing in the model sees the second half
+        laps = laps[laps["lap"] <= race.total_laps // 2].copy()
     codes = [d["code"] for d in race.drivers]
     clean = laps[laps["clean"]]
-    if pace_source == "race":
-        fit = fit_pace_model(clean, race.total_laps)
+    if pace_source in ("race", "half_all"):
+        fit = fit_pace_model(clean, race.total_laps, allow_shape=pace_source == "race")
     elif pace_source == "half":
         # Out-of-sample guard: driver pace from the first half only, then everything else with pace held fixed.
         half = race.total_laps // 2
@@ -211,7 +213,7 @@ def fit_model(race: RaceData, pace_source: str = "race") -> RaceModel:
         base_lap_s=fit["base_lap_s"], fuel_effect_s_per_lap=fit["fuel"], compounds=fit["compounds"],
         driver_pace_s=dict(fit["pace"]), pace_source=pace_source, lap_noise_sd_s=fit["sigma"],
     )
-    if pace_source == "race":
+    if pace_source in ("race", "half_all"):
         _fill_sparse_drivers(model, laps, race)
     for c in codes:
         model.driver_pace_s.setdefault(c, 0.0)

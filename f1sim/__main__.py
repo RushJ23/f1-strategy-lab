@@ -1,4 +1,4 @@
-"""CLI: ``uv run python -m f1sim {validate,calls,export,plots}``."""
+"""CLI: ``uv run python -m f1sim {validate,calls,whatif,export,plots}``."""
 
 from __future__ import annotations
 
@@ -26,6 +26,14 @@ def main(argv: list[str] | None = None) -> None:
     c = sub.add_parser("calls", help="famous strategy calls: counterfactual direction check")
     c.add_argument("--sims", type=int, default=500)
     c.add_argument("--seed", type=int, default=0)
+    w = sub.add_parser("whatif", help="change one driver's strategy and re-simulate")
+    w.add_argument("race", help="season-round, e.g. 2023-2")
+    w.add_argument("--driver", required=True, help="three-letter code, e.g. SAI")
+    w.add_argument("--stints", required=True, help='e.g. "MEDIUM:1-17,HARD:18-50"')
+    w.add_argument("--sc", choices=("actual", "none", "random"), default="actual",
+                   help="neutralisations: the real ones, none, or drawn at random per group of runs")
+    w.add_argument("--runs", type=int, default=500)
+    w.add_argument("--seed", type=int, default=0)
     e = sub.add_parser("export", help="write web/public/data/races/<id>.json")
     e.add_argument("season", type=int, nargs="?")
     e.add_argument("round", type=int, nargs="?")
@@ -60,6 +68,14 @@ def main(argv: list[str] | None = None) -> None:
         from .calls import CALLS, calls_table, run_call
 
         print(calls_table([run_call(call, n_sims=args.sims, seed=args.seed) for call in CALLS]))
+    elif args.cmd == "whatif":
+        from .whatif import parse_stints, run_whatif, whatif_table
+
+        try:
+            print(whatif_table(run_whatif(_races(args.race)[0], args.driver.upper(), parse_stints(args.stints),
+                                          sc=args.sc, runs=args.runs, seed=args.seed)))
+        except ValueError as err:
+            ap.error(str(err))
     elif args.cmd == "export":
         from .export import OUT_DIR, check_export, export_race
 
