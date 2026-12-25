@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { runWhatIf } from "../sim/whatif";
 import { parseRace } from "./data";
+import { orientTrack } from "./track";
 import { GALLERY, galleryResult, type GalleryResult } from "./gallery";
 import { decodeShare, defaultFromLap, encodeShare, fromLapLimit, toStints, validateStrategy } from "./strategy";
 
@@ -45,5 +46,15 @@ describe("famous what-ifs", () => {
 
   it.each(GALLERY.map((c) => [c.id] as const))("%s: the card shows what its link computes", (id) => {
     expect(galleryResult(id)).toEqual(fresh[id]);
+  });
+});
+
+describe("exported pit lanes", () => {
+  const index = JSON.parse(readFileSync(`${dir}index.json`, "utf8")) as { id: string }[];
+  it.each(index.map((e) => [e.id] as const))("%s has a real pit lane beside the finish line", (id) => {
+    const track = orientTrack(parseRace(JSON.parse(readFileSync(`${dir}${id}.json`, "utf8"))).track);
+    expect(track.pitLane!.pts.length).toBeGreaterThan(10);
+    expect(track.pitEntry).toBeGreaterThan(0.8);
+    expect(track.pitExit).toBeLessThan(0.2);
   });
 });
