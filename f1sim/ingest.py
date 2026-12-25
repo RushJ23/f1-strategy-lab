@@ -33,7 +33,7 @@ JOLPICA = "https://api.jolpi.ca/ergast/f1"
 _MIN_INTERVAL = {"api.openf1.org": 2.2, "api.jolpi.ca": 0.6}
 _last_call: dict[str, float] = {}
 _written: list[Path] = []  # cache files written by this process, so a failed `add` can take them back
-RACE_CACHE_VERSION = 2  # bump when RaceData gains fields that old processed caches lack
+RACE_CACHE_VERSION = 3  # bump when RaceData gains fields that old processed caches lack
 
 
 class DataNotReady(RuntimeError):
@@ -231,7 +231,10 @@ def _outline(session_key: int, number: int, t0: str, t1: str, n_points: int = 60
     pts = np.array([[p["x"], p["y"]] for p in http_json(url, allow_404=True)], dtype=float)
     if len(pts) < 50:
         return []
+    n_raw = len(pts)
     pts = pts[np.r_[True, np.any(np.diff(pts, axis=0) != 0, axis=1)]]
+    if len(pts) < 0.5 * n_raw:
+        return []  # a frozen feed (the same position repeated) would draw the circuit as a coarse polygon
     closed = np.vstack([pts, pts[:1]])
     seg = np.hypot(*np.diff(closed, axis=0).T)
     s = np.r_[0.0, np.cumsum(seg)]
@@ -391,7 +394,7 @@ def _fetch_race(season: int, round_: int) -> RaceData:
             outline = _outline(key, win["number"], t0.strftime("%Y-%m-%dT%H:%M:%S.%f"), t1.strftime("%Y-%m-%dT%H:%M:%S.%f"))
 
     if not outline:
-        raise DataNotReady(f"{season} round {round_}: no car positions for the track outline yet (OpenF1)")
+        raise DataNotReady(f"{season} round {round_}: no usable car positions for the track outline yet (OpenF1: none, or too coarse to draw the circuit)")
 
     schedule = http_json(f"{JOLPICA}/{base}.json")["MRData"]["RaceTable"]["Races"]
     weather = http_json(f"{OPENF1}/weather?session_key={key}", allow_404=True) or []

@@ -331,23 +331,6 @@
   "warnings": []
  },
  {
-  "id": "2026-11-hungarian",
-  "season": 2026,
-  "round": 11,
-  "name": "Hungarian Grand Prix",
-  "country": "Hungary",
-  "date": "2026-07-26",
-  "fit": {
-   "badge": "good",
-   "pos_err_median": 1.0,
-   "rho": 0.974,
-   "gap_err_median_s": 7.1
-  },
-  "warnings": [
-   "HAM: 5 s post-race time penalty (P4 on track, P5 classified) is in the official result but not in the simulation"
-  ]
- },
- {
   "id": "2026-23-abu-dhabi",
   "season": 2026,
   "round": 23,

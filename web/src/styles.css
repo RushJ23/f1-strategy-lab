@@ -244,14 +244,20 @@ button.icon:hover { color: var(--bad); background: var(--panel-2); }
 .clock-readout { font-size: 15px; font-weight: 700; color: #c9cfdb; min-width: 64px; text-align: right; }
 
 @media (max-width: 1180px) {
-  .app { height: auto; }
+  .app { height: auto; grid-template-columns: minmax(0, 1fr); }
   .topbar { flex-wrap: wrap; gap: 12px; }
   .race-title { margin-left: 0; text-align: left; width: 100%; }
-  .main { grid-template-columns: 1fr; }
+  .main { grid-template-columns: minmax(0, 1fr); }
   .map { height: 62vh; min-height: 380px; order: -1; }
   .tower-rows { overflow: visible; }
   .timeline { grid-template-columns: auto auto 1fr; position: sticky; bottom: 0; z-index: 5; }
   .timeline .scrub-wrap { grid-column: 1 / -1; order: 5; }
+}
+
+@media (max-width: 640px) {
+  .picker { flex-wrap: wrap; }
+  .timeline { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .timeline .speeds { grid-column: 1 / -1; justify-self: start; }
 }
 
 :focus-visible { outline: 2px solid #8ab4ff; outline-offset: 1px; }

@@ -247,3 +247,30 @@ def test_refresh_replaces_a_stale_cached_list(tmp_path, monkeypatch):
     assert len(ingest.http_json(url)) == 1  # served from disk
     assert len(ingest.http_json(url, refresh=True)) == 2
     assert len(ingest.http_json(url)) == 2  # the refreshed copy is what stays cached
+
+
+def test_shipped_pit_lanes_stay_next_to_the_track():
+    """A stray car-position sample once drew a pit lane across the whole map (2026 Hungary)."""
+    import numpy as np
+
+    from f1sim.export import OUT_DIR
+
+    for path in sorted(OUT_DIR.glob("2*.json")):
+        track = json.loads(path.read_text())["track"]
+        if not track.get("pit_lane"):
+            continue
+        lane, outline = np.array(track["pit_lane"]), np.array(track["outline"])
+        off = np.sqrt(((lane[:, None] - outline[None]) ** 2).sum(axis=2)).min(axis=1).max()
+        assert off < 0.08, f"{path.name}: pit lane strays {off:.3f} from the track"
+
+
+def test_frozen_position_feed_gives_no_outline(monkeypatch):
+    """2026 Hungary: the same position repeated for seconds at a time drew the circuit as a coarse polygon."""
+    import math
+
+    ring = [{"x": 1000 * math.cos(i / 300 * math.tau), "y": 1000 * math.sin(i / 300 * math.tau)} for i in range(300)]
+    monkeypatch.setattr(ingest, "http_json", lambda url, **kw: ring)
+    assert len(ingest._outline(1, 1, "a", "b")) == 600
+    frozen = [ring[i - i % 12] for i in range(300)]
+    monkeypatch.setattr(ingest, "http_json", lambda url, **kw: frozen)
+    assert ingest._outline(1, 1, "a", "b") == []

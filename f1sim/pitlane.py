@@ -24,7 +24,8 @@ def _xy(key: int, number: int, t0: pd.Timestamp, t1: pd.Timestamp) -> np.ndarray
     return pts[np.any(pts != 0, axis=1)]
 
 
-def pit_lane_path(doc: dict, away: float = 0.006, n_points: int = 60) -> list[list[float]]:
+def pit_lane_path(doc: dict, away: float = 0.006, n_points: int = 60,
+                  max_off: float = 0.08, max_step: float = 0.06) -> list[list[float]]:
     """Positions of a car through the pit lane, in the unit box of ``doc['track']['outline']`` ([] if unusable)."""
     sessions = http_json(f"{OPENF1}/sessions?year={doc['season']}&session_name=Race")
     session = min(sessions, key=lambda s: abs((pd.Timestamp(s["date_start"]).tz_localize(None) - pd.Timestamp(doc["date"])).days))
@@ -62,6 +63,8 @@ def pit_lane_path(doc: dict, away: float = 0.006, n_points: int = 60) -> list[li
             run = max(runs, key=len)
             a, b = max(run[0] - 2, 0), min(run[-1] + 2, len(pts) - 1)
             path = pts[a:b + 1]
+            if dist[a:b + 1].max() > max_off or np.hypot(*np.diff(pts[a:b + 1], axis=0).T).max() > max_step:
+                continue  # stray or frozen position samples: the "pit lane" would cut across the map
             path = path[np.r_[True, np.any(np.diff(path, axis=0) != 0, axis=1)]]
             s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(path, axis=0).T))]
             grid = np.linspace(0.0, s[-1], n_points)

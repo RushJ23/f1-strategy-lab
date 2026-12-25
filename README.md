@@ -188,14 +188,14 @@ is shown in the app under the race title and in the race picker.
 | Post-race time penalty (official gap more than 1 s larger than the driver's lap times add up to) | results + lap times | **Warn** per driver, with seconds and places lost |
 | Disqualification | results | **Warn** |
 | No pit-lane path in the car positions | OpenF1 car positions | **Warn**: a generic pit lane is drawn |
-| More than 5% of laps without a known compound, no track outline, missing laps | all | **Not ready** (nothing written) |
+| More than 5% of laps without a known compound, no track outline or frozen car positions (the circuit would be drawn as a coarse polygon), missing laps | all | **Not ready** (nothing written) |
 
 Not detected: penalties served during a pit stop or as a drive-through (they are inside the real lap times, so the
 replay has them, but a what-if cannot remove them), and damage or car problems that did not end a race.
 
 ### Race data and deploy
 The race files in `web/public/data/races/` are written by `f1sim add` (schema: [docs/INTERFACE.md](docs/INTERFACE.md)).
-22 dry races from 2023-2026 are included. `f1sim export` and `f1sim pitlane` are the older separate steps; they
+21 dry races from 2023-2026 are included. `f1sim export` and `f1sim pitlane` are the older separate steps; they
 still work but write no fit badge and run no condition checks.
 GitHub Pages is switched off while the repository is private; `.github/workflows/pages.yml` is unchanged and unused.
 Assets, race data and the simulator worker are resolved relative to the page, so a build works at a site root and

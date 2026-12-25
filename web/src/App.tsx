@@ -46,7 +46,7 @@ function MapHud({ view, clock }: { view: RaceView; clock: PlaybackClock }) {
 function fitTooltip(e: RaceIndexEntry): string {
   if (!e.fit) return "Model fit not rated: this race was exported without the validation replay";
   const gap = e.fit.gap_err_median_s === null ? "n/a" : `${e.fit.gap_err_median_s.toFixed(1)} s`;
-  return `Replaying the real race: median position error ${e.fit.pos_err_median.toFixed(1)} (target 1.5 or less), rank correlation ${e.fit.rho.toFixed(2)} (0.80 or more), top-10 gap error ${gap} (10 s or less). Good = all three targets met.`;
+  return `Replaying the real race: median position error ${e.fit.pos_err_median.toFixed(1)} (target 1.5 or less), rank correlation ${e.fit.rho.toFixed(2)} (0.80 or more), top-10 gap error ${gap} (10 s or less). Good = all three targets met. Fair = within 2.0, 0.70 and 20 s. Poor = anything else.`;
 }
 
 const raceTooltip = (e: RaceIndexEntry): string =>
