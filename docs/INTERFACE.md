@@ -34,7 +34,7 @@ One file per race: `web/public/data/races/<season>-<round>-<slug>.json`, plus `w
 ```
 
 Driver objects also carry `laps_completed`, `classified` (official classification) and `gap_s` (gap to the winner at
-the flag; `null` for lapped cars and retirements). `track.outline` has 600 points; `pit_lane` is not exported yet.
+the flag; `null` for lapped cars and retirements). `track.outline` has 600 points; `pit_lane` (60 points, same unit box, in driving direction) is added by `f1sim pitlane` from OpenF1 car positions during one pit stop and kept by later exports.
 
 ### `model` (exact fields, as written by `f1sim export`; mirrors `f1sim/model.py`)
 

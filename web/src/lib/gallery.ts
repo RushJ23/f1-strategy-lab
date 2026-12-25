@@ -73,7 +73,7 @@ export const GALLERY: GalleryCard[] = [
     title: "Mercedes' late stop in Singapore",
     story: "Under a virtual safety car on lap 44 Mercedes fitted fresh mediums to both cars. They caught the leaders at the end; Hamilton finished third.",
     call: "Second stop on lap 44 for new medium tyres.",
-    counterfactual: "Hamilton stays out on his hard tyres like the three cars ahead.",
+    counterfactual: "Hamilton stays out on his hard tyres, as Sainz and Norris ahead of him did.",
     link: `r=2023-15-singapore&d=HAM&s=M1.H21&from=43&${OPTIONS}`,
   },
   {
