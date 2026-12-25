@@ -18,8 +18,8 @@ strategies) and models the field (traffic, overtaking difficulty, SC), plus grea
 ## Milestones
 | # | Milestone | Status | Devin session | PR |
 |---|-----------|--------|---------------|----|
-| M0 | Feasibility spike: ingest + fit + sim + validation harness (go/kill) | todo | | |
-| M1a | Web shell: race picker, track map + real/ghost car animation from mock/real export JSON | todo | | |
+| M0 | Feasibility spike: ingest + fit + sim + validation harness (go/kill) | running | 72443327 | |
+| M1a | Web shell: race picker, track map + real/ghost car animation from mock/real export JSON | running | 544f083e | |
 | M1b | TS sim port (Web Worker), strategy editor, MC results panel, deploy | todo | | |
 | M2 | Famous what-ifs gallery + shareable links + README GIF + LinkedIn storyboard | todo | | |
 
