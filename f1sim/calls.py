@@ -78,9 +78,11 @@ def run_call(call: dict, n_sims: int = 500, seed: int = 0, race: RaceData | None
 
 def calls_table(results: list[dict]) -> str:
     lines = [
-        "| Call | Counterfactual | P(ahead of rival) after stops: actual -> what-if | Gap to rival (s, + = ahead) | "
-        "P(ahead) at flag | Mean finish | Race time gained | Matches consensus |",
-        "|---|---|---|---|---|---|---|---|",
+        (
+            "| Call | Counterfactual | P(ahead of rival) after stops: actual -> what-if | Gap to rival (s, + = ahead) | "
+            "P(ahead) at flag | Mean finish | Race time gained | Direction as expected | Real outcome reproduced |"
+        ),
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
         b, a = r["baseline"], r["counterfactual"]
@@ -89,6 +91,8 @@ def calls_table(results: list[dict]) -> str:
             f"| {b['p_ahead_check']:.0%} -> {a['p_ahead_check']:.0%} (vs {r['rival']}, lap {r['check_lap']}) "
             f"| {b['gap_check_s']:+.1f} -> {a['gap_check_s']:+.1f} "
             f"| {b['p_ahead_flag']:.0%} -> {a['p_ahead_flag']:.0%} | {b['mean_finish']:.1f} -> {a['mean_finish']:.1f} "
-            f"| {r['race_time_gain_s']:+.1f} s | {'yes' if r['matches_consensus'] else 'NO'} |"
+            f"| {r['race_time_gain_s']:+.1f} s | {'yes' if r['matches_consensus'] else 'NO'} "
+            f"| {'yes' if (b['p_ahead_check'] > 0.5) == r['real_ahead_at_check'] else 'NO'} "
+            f"(really {'ahead' if r['real_ahead_at_check'] else 'behind'}) |"
         )
     return "\n".join(lines)

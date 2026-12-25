@@ -318,7 +318,7 @@ def _fit_overtake(model: RaceModel, laps: pd.DataFrame) -> None:
     ot = OvertakeModel()
     if len(ev) >= 20:
         ot.pace_delta_needed_s, ot.scale_s = fit_overtake_params(ev["adv"].to_numpy(), ev["passed"].to_numpy(bool))
-        ot.n_attempts_fitted, ot.n_passes_fitted = int(len(ev)), int(ev["passed"].sum())
+        ot.n_attempts_fitted, ot.n_passes_fitted = len(ev), int(ev["passed"].sum())
     # Dirty air: laps spent 0.4-1.5 s behind a car that was not slower than the follower's own expected lap.
     f = laps[laps["green"] & laps["gap_start"].between(0.4, 1.5)].copy()
     if len(f) >= 15:

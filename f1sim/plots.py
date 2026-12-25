@@ -7,12 +7,12 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
 
-from .fit import fit_model  # noqa: E402
-from .ingest import load_race  # noqa: E402
-from .validate import pairs_frame, replay  # noqa: E402
+from .fit import fit_model
+from .ingest import load_race
+from .validate import pairs_frame, replay
 
 
 def scatter(results: list[dict], path: Path) -> None:
