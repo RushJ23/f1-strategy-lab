@@ -13,6 +13,13 @@ const tookFlag = (d: Driver, totalLaps: number): boolean => d.classified && d.la
 
 export const actualSchedule = (race: Race): ScheduleEntry[] => race.neutralisations.flatMap((n) => n.laps);
 
+/**
+ * Last lap every car that took the flag has a real lap time for. A what-if starting later would have
+ * no state for the cars several laps down (a missing history lap means retired).
+ */
+export const historyLimit = (race: Race): number =>
+  Math.min(race.total_laps - 1, ...race.drivers.filter((d) => tookFlag(d, race.total_laps)).map((d) => d.laps.length));
+
 /** Simulator inputs for the race as it was run: what `validate.replay` builds in Python. */
 export function raceInput(race: Race, fromLap = 0): SimInput {
   return {

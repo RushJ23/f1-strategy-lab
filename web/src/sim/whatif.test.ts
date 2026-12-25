@@ -5,7 +5,7 @@ import { parseIndex, parseRace } from "../lib/data";
 import { decodeShare, encodeShare, fromLapLimit, movePit, toDraft, toStints, validateStrategy } from "../lib/strategy";
 import { makeBuffers, prepare, randomSchedule, runOne } from "./engine";
 import { makeRng } from "./rng";
-import { alignToHistory, maxFromLap, raceInput, runWhatIf, schedulePlan } from "./whatif";
+import { alignToHistory, historyLimit, maxFromLap, raceInput, runWhatIf, schedulePlan } from "./whatif";
 
 const dir = fileURLToPath(new URL("../../public/data/races/", import.meta.url));
 const read = (file: string): unknown => JSON.parse(readFileSync(dir + file, "utf8"));
@@ -135,5 +135,19 @@ describe.each(races.map((r) => [r.id, r] as const))("edit and run end to end: %s
       const res = runWhatIf(race, { driver: d.code, stints: d.actual_strategy.stints, sc: "actual", fromLap: 0, runs: 4, seed: 2 });
       expect(sum(res.whatif.counts)).toBe(4);
     }
+  });
+});
+
+describe("history limit", () => {
+  it.each(races.map((r) => [r.id, r] as const))("%s: no car that took the flag is retired by starting at the limit", (_, race) => {
+    const k = historyLimit(race);
+    expect(k).toBeGreaterThan(race.total_laps - 6);
+    const prep = prepare(raceInput(race, k));
+    const out = makeBuffers(prep);
+    runOne(prep, null, out);
+    const flagged = race.drivers.filter((d) => d.classified && d.laps_completed >= 0.95 * race.total_laps);
+    const lapped = flagged.filter((d) => d.laps.length < race.total_laps - 1);
+    for (const d of flagged) expect(d.laps.length).toBeGreaterThanOrEqual(k);
+    if (lapped.length) expect(k).toBe(Math.min(...lapped.map((d) => d.laps.length)));
   });
 });

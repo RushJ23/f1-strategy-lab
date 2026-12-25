@@ -14,7 +14,7 @@ import { endTime } from "./lib/timing";
 import { activeNeutralisation, buildRaceView, ghostCar, leaderLap, type RaceView } from "./lib/view";
 import { Cancelled, SimClient } from "./sim/client";
 import type { ScMode } from "./sim/types";
-import type { WhatIfResult } from "./sim/whatif";
+import { historyLimit, type WhatIfResult } from "./sim/whatif";
 import type { Race, RaceIndexEntry } from "./types";
 
 const NEUTRAL_LABEL = { SC: "Safety car", VSC: "Virtual safety car", RED: "Red flag" } as const;
@@ -133,7 +133,7 @@ export function App() {
   const entry = view?.byCode.get(selected ?? "") ?? null;
   const actual = entry?.driver.actual_strategy.stints ?? null;
   const errors = useMemo(() => (race && actual ? validateStrategy(draft, race) : []), [race, actual, draft]);
-  const fromLimit = race && actual && errors.length === 0 ? fromLapLimit(draft, actual, race.total_laps) : 0;
+  const fromLimit = race && actual && errors.length === 0 ? Math.min(fromLapLimit(draft, actual, race.total_laps), historyLimit(race)) : 0;
   const fromLap = Math.min(fromChoice ?? (actual ? defaultFromLap(draft, actual, fromLimit) : 0), fromLimit);
   const stints = useMemo(() => (race && actual ? toStints(draft, actual, race.total_laps) : []), [race, actual, draft]);
   const shareKey = race && selected ? encodeShare({ race: race.id, driver: selected, stints: draft, fromLap: fromChoice, sc, runs, seed }) : null;
