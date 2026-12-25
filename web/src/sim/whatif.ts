@@ -169,11 +169,15 @@ export interface WhatIfResult {
   pBetter: number;
   pWorse: number;
   /** What-if minus real-strategy race time over paired runs: negative = what-if faster. */
-  timeDelta: { mean: number; p10: number; p90: number } | null;
+  timeDelta: { mean: number; median: number; p10: number; p90: number } | null;
   scDraws: number;
   drawsWithNeutralisation: number;
-  /** Median-outcome run of the what-if: the trace the ghost car follows. */
-  ghost: { run: number; position: number; laps: SimLap[] };
+  /**
+   * The trace the ghost car follows: the real car's laps plus (what-if - real strategy) lap by lap from
+   * the paired run with the median race-time difference. `delta` is that run's difference (s);
+   * `position` is where the ghost's race time ranks among the real cars.
+   */
+  ghost: { run: number; position: number; delta: number; laps: SimLap[] };
   elapsedMs: number;
 }
 
@@ -222,6 +226,51 @@ export function medianRun(arm: ArmRuns, i: number): number {
   return runs.reduce((best, r) => (Math.abs(arm.end[r * arm.n + i] - mid) < Math.abs(arm.end[best * arm.n + i] - mid) ? r : best), runs[0]);
 }
 
+/** Paired run whose (what-if - real strategy) race time is the median one; the median what-if run if the driver never finishes both. */
+export function medianPair(actual: ArmRuns, whatif: ArmRuns, i: number): number {
+  const runs: number[] = [];
+  for (let r = 0; r < whatif.runs; r++) {
+    if (actual.end[r * actual.n + i] < RETIRED / 2 && whatif.end[r * whatif.n + i] < RETIRED / 2) runs.push(r);
+  }
+  if (!runs.length) return medianRun(whatif, i);
+  const delta = (r: number) => whatif.end[r * whatif.n + i] - actual.end[r * actual.n + i];
+  runs.sort((a, b) => delta(a) - delta(b) || a - b);
+  return runs[Math.floor((runs.length - 1) / 2)];
+}
+
+/**
+ * The ghost's laps: the real lap times shifted by what the strategy change did in one paired run.
+ * Both arms saw the same noise and safety cars, so model error cancels: an unchanged strategy gives
+ * the real car exactly, and the final gap to the real car is that run's race-time difference.
+ */
+export function pairedGhost(race: Race, i: number, real: SimLap[], alt: SimLap[]): { laps: SimLap[]; delta: number; position: number } {
+  const own = race.drivers[i].laps;
+  const count = Math.min(own.length, real.length, alt.length);
+  const laps: SimLap[] = [];
+  let cum = 0;
+  let delta = 0;
+  for (let k = 0; k < count; k++) {
+    const d = alt[k].time_s - real[k].time_s;
+    delta += d;
+    cum += own[k].time_s + d;
+    let ahead = 0;
+    race.drivers.forEach((o, j) => {
+      if (j === i || o.laps.length <= k) return;
+      let t = 0;
+      for (let m = 0; m <= k; m++) t += o.laps[m].time_s;
+      if (t < cum) ahead++;
+    });
+    laps.push({ lap: k + 1, time_s: own[k].time_s + d, position: ahead + 1, pit_in: alt[k].pit_in, pit_out: alt[k].pit_out });
+  }
+  // at the flag: cars that did more laps are ahead, cars that did fewer are behind
+  const ahead = race.drivers.filter((o, j) => {
+    if (j === i || !count) return false;
+    if (o.laps.length !== count) return o.laps.length > count;
+    return o.laps.reduce((t, l) => t + l.time_s, 0) < cum;
+  }).length;
+  return { laps, delta, position: ahead + 1 };
+}
+
 /** Compare `driver` on the real strategy and on `stints`: same schedules and seeds for both arms. */
 export function runWhatIf(race: Race, req: WhatIfRequest, onProgress?: (done: number, total: number) => void): WhatIfResult {
   const started = performance.now();
@@ -255,7 +304,8 @@ export function runWhatIf(race: Race, req: WhatIfRequest, onProgress?: (done: nu
     if (ta < RETIRED / 2 && tw < RETIRED / 2) deltas.push(tw - ta);
   }
   deltas.sort((a, b) => a - b);
-  const run = medianRun(whatif, i);
+  const run = medianPair(actual, whatif, i);
+  const ghost = pairedGhost(race, i, traceRun(base, plan, req.seed, run, i), traceRun(alt, plan, req.seed, run, i));
   return {
     request: req,
     stints,
@@ -266,11 +316,11 @@ export function runWhatIf(race: Race, req: WhatIfRequest, onProgress?: (done: nu
     pBetter: better / req.runs,
     pWorse: worse / req.runs,
     timeDelta: deltas.length
-      ? { mean: deltas.reduce((a, b) => a + b, 0) / deltas.length, p10: quantile(deltas, 0.1), p90: quantile(deltas, 0.9) }
+      ? { mean: deltas.reduce((a, b) => a + b, 0) / deltas.length, median: deltas[Math.floor((deltas.length - 1) / 2)], p10: quantile(deltas, 0.1), p90: quantile(deltas, 0.9) }
       : null,
     scDraws: plan.length,
     drawsWithNeutralisation: plan.filter((g) => g.schedule.length > 0).length,
-    ghost: { run, position: whatif.pos[run * whatif.n + i], laps: traceRun(alt, plan, req.seed, run, i) },
+    ghost: { run, ...ghost },
     elapsedMs: performance.now() - started,
   };
 }

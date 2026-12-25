@@ -120,14 +120,26 @@ describe.each(races.map((r) => [r.id, r] as const))("edit and run end to end: %s
     }
     expect(res.pBetter + res.pWorse).toBeLessThanOrEqual(1);
     expect(Math.abs(res.timeDelta!.mean)).toBeLessThan(40);
-    // ghost: a full-distance trace that is the real race up to the start lap
-    const { laps, position } = res.ghost;
-    expect(laps).toHaveLength(race.total_laps);
+    // ghost: the real car up to the start lap, then the real laps shifted by the paired difference
+    const { laps, position, delta } = res.ghost;
+    expect(laps).toHaveLength(driver.laps.length);
     expect(laps.slice(0, fromLap).map((l) => l.time_s)).toEqual(driver.laps.slice(0, fromLap).map((l) => l.time_s));
     expect(laps.every((l) => Number.isFinite(l.time_s) && l.time_s > 40 && l.time_s < 400)).toBe(true);
     expect(laps[laps.length - 1].position).toBe(position);
     expect(laps.filter((l) => l.pit_in).map((l) => l.lap)).toEqual(res.stints.slice(0, -1).map((s) => s.end_lap));
-    expect(res.whatif.counts[position - 1]).toBeGreaterThan(0);
+    // its final gap to the real car is the median paired race-time difference shown in the panel
+    expect(sum(laps.map((l) => l.time_s)) - sum(driver.laps.map((l) => l.time_s))).toBeCloseTo(delta, 6);
+    expect(delta).toBeCloseTo(res.timeDelta!.median, 9);
+    expect(delta).toBeGreaterThanOrEqual(res.timeDelta!.p10);
+    expect(delta).toBeLessThanOrEqual(res.timeDelta!.p90);
+  });
+
+  it.each([0, 10])("an unchanged strategy from lap %i gives a ghost that is the real car exactly", (fromLap) => {
+    for (const d of race.drivers.filter((x) => x.laps.length > 0)) {
+      const res = runWhatIf(race, { driver: d.code, stints: d.actual_strategy.stints, sc: "random", fromLap, runs: 6, seed: 3 });
+      expect(res.ghost.laps.map((l) => l.time_s)).toEqual(d.laps.map((l) => l.time_s));
+      expect(res.ghost.delta).toBe(0);
+    }
   });
 
   it("simulates every driver from the grid", () => {
