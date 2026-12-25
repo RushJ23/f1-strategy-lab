@@ -228,13 +228,15 @@ def _outline(session_key: int, number: int, t0: str, t1: str, n_points: int = 60
     """One lap of car positions, resampled by arc length and normalised to the unit box."""
     q = urllib.parse.quote
     url = f"{OPENF1}/location?session_key={session_key}&driver_number={number}&date>={q(t0)}&date<={q(t1)}"
-    pts = np.array([[p["x"], p["y"]] for p in http_json(url, allow_404=True)], dtype=float)
-    if len(pts) < 50:
+    for refresh in (False, True):  # a cached copy may predate a corrected feed: ask OpenF1 once more
+        pts = np.array([[p["x"], p["y"]] for p in http_json(url, allow_404=True, refresh=refresh)], dtype=float).reshape(-1, 2)
+        n_raw = len(pts)
+        pts = pts[np.r_[True, np.any(np.diff(pts, axis=0) != 0, axis=1)]] if n_raw else pts
+        # a frozen feed (the same position repeated) would draw the circuit as a coarse polygon
+        if n_raw >= 50 and len(pts) >= 0.5 * n_raw:
+            break
+    else:
         return []
-    n_raw = len(pts)
-    pts = pts[np.r_[True, np.any(np.diff(pts, axis=0) != 0, axis=1)]]
-    if len(pts) < 0.5 * n_raw:
-        return []  # a frozen feed (the same position repeated) would draw the circuit as a coarse polygon
     closed = np.vstack([pts, pts[:1]])
     seg = np.hypot(*np.diff(closed, axis=0).T)
     s = np.r_[0.0, np.cumsum(seg)]
