@@ -16,6 +16,7 @@ interface Props {
 }
 
 const PAD = 44;
+const PAD_TOP = 72; // room for the lap counter overlay
 const TRAIL = 0.014; // lap fraction
 const NEUTRAL_COLORS = { SC: "#ffd23f", VSC: "#ffb347", RED: "#ff4d5a" } as const;
 
@@ -128,8 +129,8 @@ export function TrackMap({ view, clock, selected, ghost, showLabels, onSelect }:
       }
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
-      const scale = Math.min((width - PAD * 2) / track.width, (height - PAD * 2) / track.height);
-      fit = { scale, ox: (width - track.width * scale) / 2, oy: (height - track.height * scale) / 2 };
+      const scale = Math.min((width - PAD * 2) / track.width, (height - PAD - PAD_TOP) / track.height);
+      fit = { scale, ox: (width - track.width * scale) / 2, oy: PAD_TOP + (height - PAD - PAD_TOP - track.height * scale) / 2 };
       centre = [fit.ox + (track.width * scale) / 2, fit.oy + (track.height * scale) / 2];
       drawBackdrop();
       draw();

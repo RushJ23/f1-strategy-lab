@@ -87,7 +87,8 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+      const tag = e.target instanceof HTMLElement ? e.target.tagName : "";
+      if (/^(SELECT|TEXTAREA)$/.test(tag) || (e.target instanceof HTMLInputElement && e.target.type !== "checkbox")) return;
       if (e.code === "Space") {
         e.preventDefault();
         clock.toggle();
