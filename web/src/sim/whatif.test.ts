@@ -1,0 +1,139 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { parseIndex, parseRace } from "../lib/data";
+import { decodeShare, encodeShare, fromLapLimit, movePit, toDraft, toStints, validateStrategy } from "../lib/strategy";
+import { makeBuffers, prepare, randomSchedule, runOne } from "./engine";
+import { makeRng } from "./rng";
+import { alignToHistory, maxFromLap, raceInput, runWhatIf, schedulePlan } from "./whatif";
+
+const dir = fileURLToPath(new URL("../../public/data/races/", import.meta.url));
+const read = (file: string): unknown => JSON.parse(readFileSync(dir + file, "utf8"));
+const index = parseIndex(read("index.json"));
+const races = index.map((e) => parseRace(read(`${e.id}.json`)));
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+describe("seeded generator", () => {
+  it("is reproducible and well behaved", () => {
+    const a = makeRng(1, 0, 5);
+    const b = makeRng(1, 0, 5);
+    const xs = Array.from({ length: 20000 }, () => a.normal());
+    expect(Array.from({ length: 20000 }, () => b.normal())).toEqual(xs);
+    const mean = sum(xs) / xs.length;
+    expect(Math.abs(mean)).toBeLessThan(0.03);
+    expect(Math.abs(sum(xs.map((x) => (x - mean) ** 2)) / xs.length - 1)).toBeLessThan(0.05);
+    const us = Array.from({ length: 20000 }, () => a.random());
+    expect(Math.min(...us)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...us)).toBeLessThan(1);
+    expect(Math.abs(sum(us) / us.length - 0.5)).toBeLessThan(0.02);
+    expect(makeRng(1, 0, 6).random()).not.toBe(makeRng(1, 0, 5).random());
+    expect(makeRng(2, 0, 5).random()).not.toBe(makeRng(1, 0, 5).random());
+  });
+});
+
+describe("what-if semantics", () => {
+  const saudi = races.find((r) => r.id === "2023-02-saudi-arabian")!;
+  const sainz = saudi.drivers.find((d) => d.code === "SAI")!;
+  const actual = sainz.actual_strategy.stints;
+
+  it("reproduces the real laps up to the start lap", () => {
+    const from = 12;
+    const prep = prepare(raceInput(saudi, from));
+    const out = makeBuffers(prep);
+    runOne(prep, null, out);
+    saudi.drivers.forEach((d, i) => {
+      for (let k = 0; k < Math.min(from, d.laps.length); k++) expect(out.lapTimes[i * prep.laps + k]).toBe(d.laps[k].time_s);
+    });
+  });
+
+  it("limits the start lap to the lap before the first changed stop", () => {
+    const moved = toStints(movePit(toDraft(actual), 0, actual[0].end_lap + 3), actual, saudi.total_laps);
+    expect(maxFromLap(actual, actual, saudi.total_laps)).toBe(saudi.total_laps - 1);
+    expect(maxFromLap(actual, moved, saudi.total_laps)).toBe(actual[0].end_lap - 1);
+    expect(maxFromLap(actual, [...actual, { compound: "SOFT", start_lap: 45, end_lap: 50, tyre_age_start: 0 }], saudi.total_laps)).toBe(43);
+    expect(() => alignToHistory(actual, moved, actual[0].end_lap, saudi.total_laps)).toThrow(/differs from the real one/);
+    expect(alignToHistory(actual, moved, actual[0].end_lap - 1, saudi.total_laps)[0].tyre_age_start).toBe(actual[0].tyre_age_start);
+  });
+
+  it("builds the three safety-car plans", () => {
+    expect(schedulePlan(saudi, "actual", 100, 0)[0].schedule.map((e) => e.lap)).toEqual(saudi.neutralisations.flatMap((n) => n.laps.map((e) => e.lap)));
+    expect(schedulePlan(saudi, "none", 100, 0)).toEqual([{ schedule: [], runs: 100 }]);
+    const random = schedulePlan(saudi, "random", 1030, 3, 20);
+    expect(random).toHaveLength(50);
+    expect(sum(random.map((g) => g.runs))).toBe(1030);
+    expect(random.every((g) => g.schedule.every((e) => e.lap > 20 && e.lap <= saudi.total_laps))).toBe(true);
+    expect(random.some((g) => g.schedule.length > 0)).toBe(true);
+    expect(schedulePlan(saudi, "random", 1030, 3, 20)).toEqual(random);
+  });
+
+  it("draws safety cars at about the model's rate", () => {
+    const rng = makeRng(11, 3);
+    const draws = Array.from({ length: 4000 }, () => randomSchedule(saudi.model, 50, rng));
+    const starts = sum(draws.map((s) => s.filter((e, i) => e.type === "SC" && (i === 0 || s[i - 1].lap !== e.lap - 1 || s[i - 1].type !== "SC")).length)) / draws.length;
+    expect(starts).toBeGreaterThan(0.3);
+    expect(starts).toBeLessThan(0.55);
+  });
+
+  it("gives the same answer for the same seed, and identical arms for an unchanged strategy", () => {
+    const req = { driver: "SAI", stints: actual, sc: "random" as const, fromLap: 0, runs: 120, seed: 4 };
+    const a = runWhatIf(saudi, req);
+    const b = runWhatIf(saudi, req);
+    expect({ ...a, elapsedMs: 0 }).toEqual({ ...b, elapsedMs: 0 });
+    expect(a.whatif.counts).toEqual(a.actual.counts);
+    expect(a.pBetter).toBe(0);
+    expect(a.timeDelta!.mean).toBe(0);
+    expect(runWhatIf(saudi, { ...req, seed: 5 }).actual.counts).not.toEqual(a.actual.counts);
+  });
+
+  it("rejects requests it cannot simulate", () => {
+    const base = { driver: "SAI", stints: actual, sc: "actual" as const, fromLap: 0, runs: 10, seed: 0 };
+    expect(() => runWhatIf(saudi, { ...base, driver: "XXX" })).toThrow(/Unknown driver/);
+    expect(() => runWhatIf(saudi, { ...base, fromLap: saudi.total_laps })).toThrow(/Start lap/);
+    expect(() => runWhatIf(saudi, { ...base, stints: [{ ...actual[0], compound: "WET" }] })).toThrow(/No tyre model/);
+  });
+});
+
+// The whole path the UI takes, for every exported race: edit, validate, share, simulate, ghost.
+describe.each(races.map((r) => [r.id, r] as const))("edit and run end to end: %s", (_, race) => {
+  const driver = race.drivers.find((d) => d.finish === 1)!;
+  const actual = driver.actual_strategy.stints;
+  const draft = movePit(toDraft(actual), 0, Math.min(actual[0].end_lap + 3, (actual[1]?.end_lap ?? race.total_laps) - 2));
+
+  it.each(["actual", "random", "none"] as const)("moved first stop, %s safety cars", (sc) => {
+    expect(validateStrategy(draft, race)).toEqual([]);
+    const fromLap = fromLapLimit(draft, actual, race.total_laps);
+    expect(fromLap).toBe(actual[0].end_lap - 1);
+    const link = decodeShare(encodeShare({ race: race.id, driver: driver.code, stints: draft, fromLap, sc, runs: 150, seed: 1 }));
+    const seen: number[] = [];
+    const res = runWhatIf(
+      race,
+      { driver: link.driver!, stints: toStints(link.stints!, actual, race.total_laps), sc: link.sc!, fromLap: link.fromLap!, runs: link.runs!, seed: link.seed! },
+      (done, total) => seen.push(done / total),
+    );
+    expect(seen[seen.length - 1]).toBe(1);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    for (const arm of [res.actual, res.whatif]) {
+      expect(arm.counts).toHaveLength(race.drivers.length);
+      expect(sum(arm.counts)).toBe(150);
+      expect(arm.meanPos).toBeGreaterThanOrEqual(1);
+      expect(arm.meanPos).toBeLessThan(8); // the real winner stays near the front
+    }
+    expect(res.pBetter + res.pWorse).toBeLessThanOrEqual(1);
+    expect(Math.abs(res.timeDelta!.mean)).toBeLessThan(40);
+    // ghost: a full-distance trace that is the real race up to the start lap
+    const { laps, position } = res.ghost;
+    expect(laps).toHaveLength(race.total_laps);
+    expect(laps.slice(0, fromLap).map((l) => l.time_s)).toEqual(driver.laps.slice(0, fromLap).map((l) => l.time_s));
+    expect(laps.every((l) => Number.isFinite(l.time_s) && l.time_s > 40 && l.time_s < 400)).toBe(true);
+    expect(laps[laps.length - 1].position).toBe(position);
+    expect(laps.filter((l) => l.pit_in).map((l) => l.lap)).toEqual(res.stints.slice(0, -1).map((s) => s.end_lap));
+    expect(res.whatif.counts[position - 1]).toBeGreaterThan(0);
+  });
+
+  it("simulates every driver from the grid", () => {
+    for (const d of race.drivers) {
+      const res = runWhatIf(race, { driver: d.code, stints: d.actual_strategy.stints, sc: "actual", fromLap: 0, runs: 4, seed: 2 });
+      expect(sum(res.whatif.counts)).toBe(4);
+    }
+  });
+});

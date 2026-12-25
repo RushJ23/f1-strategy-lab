@@ -24,7 +24,9 @@ What-if race re-simulator for real F1 races: change a driver's strategy, Monte C
 - lint:    `uv run ruff check .`
 - validate: `uv run python -m f1sim validate` (all M0 races; `--races 2023-11,2024-1` for a subset; needs `.cache/` or network)
 - calls:    `uv run python -m f1sim calls` (famous strategy calls)
-- whatif:   `uv run python -m f1sim whatif 2023-2 --driver SAI --stints "MEDIUM:1-17,HARD:18-50" --sc actual|none|random --runs 500`
+- whatif:   `uv run python -m f1sim whatif 2023-2 --driver SAI --stints "MEDIUM:1-17,HARD:18-50" --sc actual|none|random --runs 500 [--from-lap 14]`
+- fixtures: `uv run python -m f1sim fixtures` (golden outputs for the TS port -> `web/src/sim/__fixtures__/`; rerun after any simulator change)
+- web:      `cd web && npm ci && npm run dev` / `npm test` / `npm run build`
 - export:   `uv run python -m f1sim export <season> <round>` (or `--all`) -> `web/public/data/races/`
 - plots:    `uv run python -m f1sim plots` -> `docs/img/`
 - network tests: `F1SIM_NETWORK=1 uv run pytest -m network` (skipped by default and in CI)

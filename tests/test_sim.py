@@ -174,3 +174,14 @@ def test_model_round_trips_through_json():
     again = RaceModel.from_dict(json.loads(json.dumps(m.to_dict())))
     assert again.to_dict() == m.to_dict()
     assert np.array_equal(run(model=again).cum_times, run().cum_times)
+
+
+def test_noise_free_run_draws_nothing():
+    """noise=False is the mode the TS port is checked against lap for lap: the seed must not matter."""
+    stops = {d: 12 + (3 * i) % 7 for i, d in enumerate(DRIVERS)}
+    grid = {d: len(DRIVERS) - i for i, d in enumerate(DRIVERS)}  # fastest car last: plenty of passing
+    a = run(noise=False, n_sims=1, seed=1, grid=grid, strategies=strategies(stops))
+    b = run(noise=False, n_sims=1, seed=99, grid=grid, strategies=strategies(stops))
+    assert np.array_equal(a.lap_times, b.lap_times)
+    assert np.array_equal(a.final_pos, b.final_pos)
+    assert a.final_pos[0, 0] < grid["AAA"]  # the fast car did get through

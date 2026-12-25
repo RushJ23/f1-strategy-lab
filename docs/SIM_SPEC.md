@@ -84,6 +84,17 @@ These two rates are placeholders in M0 (0.01 each), not fitted.
 with seed `seed + k`, and concatenate. An empty schedule (`[]`) means no neutralisation at all; only `None` means
 "use the real one".
 
+### Starting a what-if from lap k (`whatif --from-lap k`)
+The race is the real one up to the end of lap `k` (`history` = every driver's real lap times for laps 1..k) and is
+simulated from lap `k+1`. Rules, the same in `f1sim/whatif.py` and `web/src/sim/whatif.ts`:
+- `0 <= k < total_laps`; `k = 0` simulates from the grid.
+- The what-if strategy must agree with the real one up to lap `k`: `k` can be at most the lap before the first stop
+  that differs (a stop is its in-lap and the compound fitted), `max_from_lap`. A different starting compound allows
+  only `k = 0`. The web editor defaults to that latest lap.
+- Stints already under way at lap `k` keep the real `tyre_age_start` (the car carries its real tyres into the what-if).
+- Random neutralisations drawn on laps `<= k` are dropped: those laps already happened.
+- A car with no real time for lap `k` has retired and stays retired.
+
 ## Outputs
 `lap_times[sim, driver, lap]`, `cum_times[...]`, `positions[...]`, `final_pos[sim, driver]`.
 `SimResult.summary()` gives the point prediction used in validation: drivers ranked by mean finishing position, and
@@ -93,6 +104,15 @@ the median gap to the winner. `position_distribution()` gives P(finish = p).
 All randomness comes from one `numpy.random.default_rng(seed)`, drawn in a fixed order (lap noise, pit noise, pass
 draws). Same seed and inputs give bit-identical output. The TS port needs its own seeded generator; parity should be
 checked on `noise=False` runs and on distributions, not on individual noisy runs.
+
+`noise=False` removes every random draw from the result: lap, lap-1 and pit noise are zero, and a pass succeeds
+exactly when its probability is above 0.5 (no draw). Two implementations must then agree lap for lap.
+
+The TS port (`web/src/sim`) uses sfc32 streams keyed by (seed, purpose, run): run `r` gets the same lap, pit and pass
+streams whatever the strategies, so the two arms of a what-if share their noise (common random numbers). The golden
+outputs it is tested against are written by `uv run python -m f1sim fixtures` (`f1sim/parity.py`) to
+`web/src/sim/__fixtures__/`: noise-free lap times for all 10 races and six what-ifs (TS must match within 1e-6 s with
+identical order) and 2000-run summaries (mean finishing position within 0.15, P(win) within 3 points).
 
 ## Cost
 10 races x 4 model variants x 500 runs takes about 5 s on 4 cores.

@@ -61,7 +61,7 @@ def align_to_history(actual: list[dict], stints: list[dict], from_lap: int, tota
             for s, a in zip(stints, actual + stints[len(actual):])]
 
 
-def schedules(race: RaceData, model: RaceModel, sc: str, runs: int, seed: int, max_draws: int = 50,
+def schedules(race: RaceData | None, model: RaceModel, sc: str, runs: int, seed: int, max_draws: int = 50,
               from_lap: int = 0, actual: list[dict] | None = None, total_laps: int | None = None):
     """List of (schedule, n_sims). 'random' draws up to ``max_draws`` schedules and splits ``runs`` between them.
 

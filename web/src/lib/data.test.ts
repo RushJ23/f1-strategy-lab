@@ -2,8 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseIndex, parseRace } from "./data";
-import { makeShiftedGhost } from "./ghost";
-import { buildTrace, computeStandings, endTime } from "./timing";
+import { computeStandings } from "./timing";
 import { buildRaceView } from "./view";
 
 const dir = fileURLToPath(new URL("../../public/data/races/", import.meta.url));
@@ -73,59 +72,5 @@ describe("loader tolerance", () => {
   it("rejects files it cannot draw", () => {
     expect(() => parseRace({ ...base, track: {} })).toThrow(/outline/);
     expect(() => parseRace(null)).toThrow();
-  });
-});
-
-describe("placeholder ghost", () => {
-  const races = parseIndex(read("index.json")).map((e) => parseRace(read(`${e.id}.json`)));
-  // A finisher with at least two stops whose first stop can really move five laps later.
-  const pick = () => {
-    for (const race of races) {
-      for (const d of race.drivers) {
-        const { stints } = d.actual_strategy;
-        if (stints.length < 3 || d.laps.length !== race.total_laps) continue;
-        if (makeShiftedGhost(race, d.code, 5)?.stints?.[0].end_lap === stints[0].end_lap + 5) return { race, real: d };
-      }
-    }
-    throw new Error("no two-stop driver in the exported races");
-  };
-  const { race, real } = pick();
-  const [first, second] = real.actual_strategy.stints;
-
-  it("moves the first stop and keeps the race length", () => {
-    const ghost = makeShiftedGhost(race, real.code, 5)!;
-    expect(ghost.laps).toHaveLength(real.laps.length);
-    expect(ghost.laps.filter((l) => l.pit_in).map((l) => l.lap).slice(0, 2)).toEqual([first.end_lap + 5, second.end_lap]);
-    expect(ghost.stints![1].start_lap).toBe(first.end_lap + 6);
-    // Identical up to the real stop, and within a plausible band at the flag.
-    const before = first.end_lap - 1;
-    expect(ghost.laps.slice(0, before).map((l) => l.time_s)).toEqual(real.laps.slice(0, before).map((l) => l.time_s));
-    expect(Math.abs(endTime(buildTrace(ghost.laps)) - endTime(buildTrace(real.laps)))).toBeLessThan(15);
-  });
-
-  it("leaves laps after the second stop as raced", () => {
-    const ghost = makeShiftedGhost(race, real.code, 5)!;
-    const last = real.laps.length - 1;
-    expect(ghost.laps[last].time_s).toBe(real.laps[last].time_s);
-  });
-
-  it("returns the real race for a zero shift, and null for an unknown driver", () => {
-    const same = makeShiftedGhost(race, real.code, 0)!;
-    expect(same.laps.map((l) => l.time_s)).toEqual(real.laps.map((l) => l.time_s));
-    expect(makeShiftedGhost(race, "XXX", 5)).toBeNull();
-  });
-
-  it("never moves the first stop against the requested direction", () => {
-    for (const r of races) {
-      for (const d of r.drivers) {
-        const start = d.actual_strategy.stints[0]?.end_lap;
-        for (const shift of [-5, 0, 5]) {
-          const got = makeShiftedGhost(r, d.code, shift)?.stints?.[0]?.end_lap;
-          if (got === undefined || start === undefined) continue;
-          expect(Math.sign(got - start) * Math.sign(shift)).toBeGreaterThanOrEqual(0);
-          if (shift === 0) expect(got).toBe(start);
-        }
-      }
-    }
   });
 });
