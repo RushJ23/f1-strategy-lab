@@ -104,8 +104,12 @@ export function computeStandings(cars: StandingInput[], t: number): Standing[] {
     const state: CarState = !stopped ? "running" : car.trace.laps === 0 || end < flag ? "out" : "finished";
     return { car, state, end, progress: progressAt(car.trace, t) };
   });
+  // Once nobody is running the official order applies to everyone: it ranks retirements that
+  // completed enough laps to be classified ahead of slower finishers.
+  const settled = rows.every((r) => r.state !== "running");
   rows.sort(
     (a, b) =>
+      (settled && a.car.finish && b.car.finish ? a.car.finish - b.car.finish : 0) ||
       Number(a.state === "out") - Number(b.state === "out") ||
       (a.state === "finished" && b.state === "finished" && a.car.finish && b.car.finish
         ? a.car.finish - b.car.finish
