@@ -211,7 +211,9 @@ export function App() {
     setOverlay(null);
     // Back returns to the setup that was open before the card
     if (shareKey) history.pushState(null, "", location.href);
-    openShare({ ...decodeShare(link), play: true });
+    // before the race list has loaded, leave the link in the URL for the first load to pick up
+    if (!index.length) location.hash = `${link}&play=1`;
+    else openShare({ ...decodeShare(link), play: true });
   };
 
   // A ghost slower than the whole field finishes after the real race does.
