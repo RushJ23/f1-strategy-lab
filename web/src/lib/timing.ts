@@ -115,18 +115,24 @@ export function computeStandings(cars: StandingInput[], t: number): Standing[] {
       a.car.grid - b.car.grid,
   );
   const leader = rows[0];
+  const gaps = rows.map((row, i) => {
+    const lapsDown = leader ? Math.floor(leader.progress - row.progress + 1e-9) : 0;
+    return i > 0 && row.state !== "out" && lapsDown < 1 ? Math.max(0, gapBehind(leader.car.trace, row.car.trace, t)) : null;
+  });
   return rows.map((row, i) => {
     const lapsDown = leader ? Math.floor(leader.progress - row.progress + 1e-9) : 0;
-    const timed = i > 0 && row.state !== "out" && lapsDown < 1;
+    const timed = gaps[i] !== null;
     const prev = rows[i - 1];
+    // The official order can differ from the order on the road (time penalties): no interval then.
+    const behindPrev = prev && gaps[i - 1] !== null && gaps[i]! < gaps[i - 1]!;
     return {
       code: row.car.code,
       position: i + 1,
       state: row.state,
       progress: row.progress,
-      gap: timed ? Math.max(0, gapBehind(leader.car.trace, row.car.trace, t)) : null,
+      gap: gaps[i],
       interval:
-        timed && prev && prev.progress - row.progress < 1
+        timed && prev && !behindPrev && prev.progress - row.progress < 1
           ? Math.max(0, gapBehind(prev.car.trace, row.car.trace, t))
           : null,
       lapsDown,
