@@ -102,6 +102,8 @@ export interface ShareState {
   sc: ScMode;
   runs: number;
   seed: number;
+  /** Link only: start the ghost replay as soon as the result is in. Not part of the shared state. */
+  play?: boolean;
 }
 
 export const RUN_CHOICES = [200, 1000, 2000, 5000];
@@ -130,6 +132,7 @@ export function decodeShare(hash: string): Partial<ShareState> {
     return n >= min && n <= max ? n : undefined;
   };
   if (p.get("r")) out.race = p.get("r")!;
+  if (p.get("play") === "1") out.play = true;
   if (p.get("d")) out.driver = p.get("d")!.toUpperCase();
   const stints = (p.get("s") ?? "").split(".").map((tok) => {
     const m = /^([SMHIW])(\d{1,3})$/.exec(tok.toUpperCase());

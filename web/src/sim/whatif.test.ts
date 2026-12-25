@@ -116,10 +116,10 @@ describe.each(races.map((r) => [r.id, r] as const))("edit and run end to end: %s
       expect(arm.counts).toHaveLength(race.drivers.length);
       expect(sum(arm.counts)).toBe(150);
       expect(arm.meanPos).toBeGreaterThanOrEqual(1);
-      expect(arm.meanPos).toBeLessThan(8); // the real winner stays near the front
     }
+    expect(res.actual.meanPos).toBeLessThan(8); // on the real strategy the real winner stays near the front
     expect(res.pBetter + res.pWorse).toBeLessThanOrEqual(1);
-    expect(Math.abs(res.timeDelta!.mean)).toBeLessThan(40);
+    expect(Math.abs(res.timeDelta!.mean)).toBeLessThan(90); // missing a safety-car stop costs most of a pit stop
     // ghost: the real car up to the start lap, then the real laps shifted by the paired difference
     const { laps, position, delta } = res.ghost;
     expect(laps).toHaveLength(driver.laps.length);

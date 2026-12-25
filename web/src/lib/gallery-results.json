@@ -1,0 +1,65 @@
+{
+  "monza-2024-leclerc-two-stop": {
+    "runs": 1000,
+    "pGain": 0,
+    "pLose": 0.945,
+    "meanPosActual": 1.335,
+    "meanPosWhatIf": 2.983,
+    "timeDelta": 9.27,
+    "realFinish": 1
+  },
+  "monza-2024-piastri-one-stop": {
+    "runs": 1000,
+    "pGain": 0.676,
+    "pLose": 0,
+    "meanPosActual": 1.754,
+    "meanPosWhatIf": 1,
+    "timeDelta": -9.04,
+    "realFinish": 2
+  },
+  "hungary-2024-norris-second-stop": {
+    "runs": 1000,
+    "pGain": 0.002,
+    "pLose": 0.9,
+    "meanPosActual": 1.125,
+    "meanPosWhatIf": 2.259,
+    "timeDelta": 9.75,
+    "realFinish": 2
+  },
+  "miami-2024-norris-safety-car": {
+    "runs": 1000,
+    "pGain": 0.176,
+    "pLose": 0.399,
+    "meanPosActual": 3.19,
+    "meanPosWhatIf": 3.521,
+    "timeDelta": 0.2,
+    "realFinish": 1
+  },
+  "singapore-2023-hamilton-vsc": {
+    "runs": 1000,
+    "pGain": 0.091,
+    "pLose": 0.771,
+    "meanPosActual": 1.91,
+    "meanPosWhatIf": 3.382,
+    "timeDelta": 6.99,
+    "realFinish": 3
+  },
+  "hungary-2023-norris-undercut": {
+    "runs": 1000,
+    "pGain": 0.124,
+    "pLose": 0.243,
+    "meanPosActual": 2.609,
+    "meanPosWhatIf": 2.795,
+    "timeDelta": -0.27,
+    "realFinish": 2
+  },
+  "saudi-2023-sainz-safety-car": {
+    "runs": 1000,
+    "pGain": 0.22,
+    "pLose": 0.002,
+    "meanPosActual": 5.249,
+    "meanPosWhatIf": 4.974,
+    "timeDelta": -1.7,
+    "realFinish": 6
+  }
+}
