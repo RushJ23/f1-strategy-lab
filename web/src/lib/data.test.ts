@@ -21,7 +21,7 @@ describe("fixture files match the interface", () => {
     it(`${entry.id} is complete and consistent`, () => {
       const race = parseRace(read(`${entry.id}.json`));
       expect(race.id).toBe(entry.id);
-      expect(race.drivers).toHaveLength(20);
+      expect([20, 22]).toContain(race.drivers.length); // 22 cars from 2026
       expect(race.track.outline.length).toBeGreaterThanOrEqual(500);
       for (const [x, y] of race.track.outline) {
         expect(x).toBeGreaterThanOrEqual(0);
@@ -53,12 +53,33 @@ describe("fixture files match the interface", () => {
   }
 });
 
+describe("index fit badge and warnings", () => {
+  const row = { id: "2026-23-abu-dhabi", season: 2026, round: 23, name: "Abu Dhabi Grand Prix", country: "UAE", date: "2026-12-06" };
+
+  it("reads the badge and warnings written by f1sim add", () => {
+    const [e] = parseIndex([{ ...row, fit: { badge: "fair", pos_err_median: 2, rho: 0.75, gap_err_median_s: null }, warnings: ["Red flag on lap 34 is not simulated", 3] }]);
+    expect(e.fit).toEqual({ badge: "fair", pos_err_median: 2, rho: 0.75, gap_err_median_s: null });
+    expect(e.warnings).toEqual(["Red flag on lap 34 is not simulated"]);
+  });
+
+  it("treats a race without them, or with an unknown badge, as not rated", () => {
+    const [plain, odd] = parseIndex([row, { ...row, id: "x", fit: { badge: "great" } }]);
+    expect(plain.fit).toBeUndefined();
+    expect(plain.warnings).toEqual([]);
+    expect(odd.fit).toBeUndefined();
+  });
+
+  it("every shipped race is rated", () => {
+    for (const e of parseIndex(read("index.json"))) expect(e.fit, e.id).toBeDefined();
+  });
+});
+
 describe("loader tolerance", () => {
   const base = read(`${parseIndex(read("index.json"))[0].id}.json`) as Record<string, unknown>;
 
   it("ignores unknown fields", () => {
     const race = parseRace({ ...base, extra_top_level: { a: 1 }, track: { ...(base.track as object), drs_zones: [[0.1, 0.2]] } });
-    expect(race.drivers).toHaveLength(20);
+    expect(race.drivers).toHaveLength((base.drivers as unknown[]).length);
     expect("extra_top_level" in race).toBe(false);
   });
 

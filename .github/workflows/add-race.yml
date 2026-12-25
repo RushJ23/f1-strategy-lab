@@ -1,0 +1,81 @@
+name: Add race
+# Adds one race to the app and opens a pull request: no terminal needed.
+# Manual run: Actions -> Add race -> Run workflow (leave both inputs empty for the latest race).
+# Scheduled run: every Monday, adds the latest race only if the app does not have it yet.
+on:
+  workflow_dispatch:
+    inputs:
+      season:
+        description: Season, e.g. 2026 (empty = latest completed race)
+        required: false
+        default: ""
+      round:
+        description: Round number, e.g. 23 (empty = latest completed race)
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 9 * * 1"
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: add-race
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    env:
+      SEASON: ${{ inputs.season }}
+      ROUND: ${{ inputs.round }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: uv sync
+      - uses: actions/cache@v4
+        with:
+          path: .cache/http
+          key: f1-http-${{ github.run_id }}
+          restore-keys: f1-http-
+      - name: Add the race
+        run: |
+          if [ -n "$SEASON" ] && [ -n "$ROUND" ]; then
+            uv run python -m f1sim add "$SEASON" "$ROUND" --summary-md "$RUNNER_TEMP/pr.md"
+          elif [ -z "$SEASON$ROUND" ]; then
+            uv run python -m f1sim add --latest --if-missing --summary-md "$RUNNER_TEMP/pr.md"
+          else
+            echo "Give both season and round, or neither (latest race)." && exit 1
+          fi
+      - name: Anything new?
+        id: diff
+        run: |
+          git add -A web/public/data/races web/src/sim/__fixtures__
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Tests
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          uv run ruff check .
+          uv run pytest
+          cd web && npm ci && npm run typecheck && npm test && npm run build
+      - name: Open the pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="$(head -n 1 "$RUNNER_TEMP/pr.md" | sed 's/^## //; s/`//g')"
+          race="$(git diff --cached --name-only -- web/public/data/races | grep -v index.json | head -n 1 | xargs basename -s .json)"
+          branch="add-race/$race"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -m "$title"
+          git push --force origin "$branch"
+          cat "$RUNNER_TEMP/pr.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$branch" --title "$title" --body-file "$RUNNER_TEMP/pr.md"
+          else
+            gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/pr.md"
+          fi

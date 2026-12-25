@@ -14,6 +14,20 @@ export interface RaceIndexEntry {
   name: string;
   country: string;
   date: string; // ISO yyyy-mm-dd
+  /** Present for races written by `f1sim add`. */
+  fit?: FitQuality;
+  /** Things that happened in the real race and are not simulated. */
+  warnings: string[];
+}
+
+export type FitBadge = "good" | "fair" | "poor";
+
+/** Replay of the real race against the real result (docs/INTERFACE.md, "fit"). */
+export interface FitQuality {
+  badge: FitBadge;
+  pos_err_median: number;
+  rho: number;
+  gap_err_median_s: number | null;
 }
 
 export interface Track {

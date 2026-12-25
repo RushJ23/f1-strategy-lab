@@ -99,8 +99,7 @@ uv run python -m f1sim validate            # metrics table for the 10 validation
 uv run python -m f1sim validate --races 2023-11,2024-1
 uv run python -m f1sim calls               # famous strategy calls
 uv run python -m f1sim whatif 2023-2 --driver SAI --stints "MEDIUM:1-17,HARD:18-50" --sc random --runs 500
-uv run python -m f1sim export 2023 11      # web/public/data/races/2023-11-hungarian.json
-uv run python -m f1sim pitlane             # add real pit-lane paths to the exported races
+uv run python -m f1sim add 2026 23         # add a race to the app in one step (see "Adding a race")
 uv run python -m f1sim fixtures            # golden outputs for the TypeScript parity tests
 uv run python -m f1sim plots               # docs/img/*.png
 ```
@@ -120,11 +119,87 @@ res = replay(race, model, n_sims=500, strategies=what_if, from_lap=16)
 print(res.position_distribution()["NOR"])
 ```
 
+## Adding a race
+Any race from 2023 on (OpenF1 has no earlier data) can be added in one step. Three ways:
+
+1. **By season and round** (or by name):
+   ```bash
+   uv run python -m f1sim add 2026 23
+   uv run python -m f1sim add --race "abu dhabi 2026"
+   ```
+2. **The race that just happened:**
+   ```bash
+   uv run python -m f1sim add --latest
+   ```
+3. **Without a terminal:** on GitHub, Actions -> "Add race" -> Run workflow. Leave both inputs empty for the latest
+   race, or give a season and a round. The workflow runs `f1sim add`, runs all the tests and opens a pull request
+   with the race and its fit badge in the description; merging the PR adds the race. It also runs every Monday and
+   adds the latest race if the app does not have it yet. One-time setup: Settings -> Actions -> General -> Workflow
+   permissions -> tick "Allow GitHub Actions to create and approve pull requests".
+
+`add` fetches the race (OpenF1 + Jolpica, cached under `.cache/`), checks the race conditions below, fits the model,
+replays the real race to score the fit, traces the pit lane, and then writes `web/public/data/races/<id>.json`,
+`index.json` (sorted, one row per race) and the TypeScript parity fixtures. Nothing is written until every step has
+succeeded, so a failed run leaves no partial files. Running it again for the same race replaces the race and
+produces the same bytes. It ends in one of four ways:
+
+| Output | Meaning |
+|---|---|
+| `Added ...` / `Replaced ...` | Done; the summary shows the fit badge and any warnings |
+| `NOT READY: ...` | The race has not been run, or an API has not published all of it yet (results, lap times, tyre stints, car positions). Try again later |
+| `REFUSED: ...` | The race is published but the model cannot represent it honestly (see the policy) |
+| `FAILED: ...` | Bad arguments, or the export did not pass the schema check |
+
+The first fetch of a race takes a few minutes (the APIs are rate-limited). OpenF1 usually has the full race within
+a day; if the Monday run is too early it reports `NOT READY` and the next run picks the race up.
+
+### Model fit badge
+`add` replays the real race 500 times with the real strategies, safety cars and retirements and compares the
+average result with the real one. The three numbers are stored in the race file (`fit`) and shown in the race picker.
+
+| Badge | Median position error | Spearman rho | Median top-10 gap error |
+|---|---|---|---|
+| good | <= 1.5 | >= 0.80 | <= 10 s |
+| fair | <= 2.0 | >= 0.70 | <= 20 s |
+| poor | anything else | | |
+
+A badge needs all three limits of its row. "Good" is exactly the M0 target set. The replay uses pace fitted on the
+same race, so the badge says how well the model describes that race, not how well it would have predicted it; the
+out-of-sample numbers are in [docs/M0_REPORT.md](docs/M0_REPORT.md).
+
+### Race conditions
+What `add` detects in a race and what it does about it. A warning is stored in the race file and `index.json` and
+is shown in the app under the race title and in the race picker.
+
+| Condition | Detected from | Decision |
+|---|---|---|
+| Safety car, VSC | race control messages | **Support**: replayed lap by lap from the real lap times; what-ifs can keep, remove or randomise them |
+| Sprint weekend | Jolpica schedule | **Support**: only the Grand Prix is used; noted in the summary |
+| Retirements | results | **Support**: replayed on the lap they happened |
+| Heavy attrition (25% or more of the starters did not take the flag) | results | **Warn** |
+| Fewer than 10 cars took the flag | results | **Refuse** |
+| A few laps on intermediates or wets (under 10% of all laps) | tyre stints | **Warn**: those laps are simulated at dry pace |
+| Wet or mixed race (10% or more of all laps on intermediates or wets) | tyre stints | **Refuse** |
+| Rain during 10% or more of the race, all on slicks | OpenF1 weather | **Warn** |
+| Red flag on lap 1 or 2 | race control messages | **Warn**: stoppage and standing restart are not simulated |
+| One mid-race red flag | race control messages | **Warn** with the lap: stoppage, free tyre change and standing restart are not simulated |
+| Two or more mid-race red flags | race control messages | **Refuse** |
+| Fewer than half the laps under green | race control messages | **Refuse** |
+| Post-race time penalty (official gap more than 1 s larger than the driver's lap times add up to) | results + lap times | **Warn** per driver, with seconds and places lost |
+| Disqualification | results | **Warn** |
+| No pit-lane path in the car positions | OpenF1 car positions | **Warn**: a generic pit lane is drawn |
+| More than 5% of laps without a known compound, no track outline or frozen car positions (the circuit would be drawn as a coarse polygon), missing laps | all | **Not ready** (nothing written) |
+
+Not detected: penalties served during a pit stop or as a drive-through (they are inside the real lap times, so the
+replay has them, but a what-if cannot remove them), and damage or car problems that did not end a race.
+
 ### Race data and deploy
-The race files in `web/public/data/races/` are written by `f1sim export`, which also maintains `index.json`
-(schema: [docs/INTERFACE.md](docs/INTERFACE.md)). 17 dry races from 2023-2025 are included.
-`.github/workflows/pages.yml` builds `web/` and deploys it to GitHub Pages on every push to `main`. Assets, race data
-and the simulator worker are resolved relative to the page, so the build works at the site root and under a subpath.
+The race files in `web/public/data/races/` are written by `f1sim add` (schema: [docs/INTERFACE.md](docs/INTERFACE.md)).
+21 dry races from 2023-2026 are included. `f1sim export` and `f1sim pitlane` are the older separate steps; they
+still work but write no fit badge and run no condition checks.
+GitHub Pages is switched off while the repository is private; `.github/workflows/pages.yml` is unchanged and unused.
+Assets, race data and the simulator worker are resolved relative to the page, so a build works at a site root and
+under a subpath.
 
 ## Docs
 - [docs/M0_REPORT.md](docs/M0_REPORT.md): validation results and the GO / PIVOT / KILL call

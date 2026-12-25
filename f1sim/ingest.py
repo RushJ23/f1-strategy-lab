@@ -32,12 +32,27 @@ OPENF1 = "https://api.openf1.org/v1"
 JOLPICA = "https://api.jolpi.ca/ergast/f1"
 _MIN_INTERVAL = {"api.openf1.org": 2.2, "api.jolpi.ca": 0.6}
 _last_call: dict[str, float] = {}
+_written: list[Path] = []  # cache files written by this process, so a failed `add` can take them back
+RACE_CACHE_VERSION = 3  # bump when RaceData gains fields that old processed caches lack
 
 
-def http_json(url: str, allow_404: bool = False):
-    """GET a JSON document with an on-disk cache, polite throttling and 429 retries."""
+class DataNotReady(RuntimeError):
+    """The race has not happened yet, or one of the APIs has not published all of it."""
+
+
+def forget_new_cache() -> None:
+    """Delete the cache files written by this process (a half-published race must not be cached)."""
+    while _written:
+        _written.pop().unlink(missing_ok=True)
+
+
+def http_json(url: str, allow_404: bool = False, cache: bool = True, refresh: bool = False):
+    """GET a JSON document with an on-disk cache, polite throttling and 429 retries.
+
+    ``refresh`` skips the cached copy and overwrites it (for lists that grow during a season).
+    """
     path = CACHE_DIR / "http" / (hashlib.sha1(url.encode()).hexdigest() + ".json.gz")
-    if path.exists():
+    if cache and not refresh and path.exists():
         with gzip.open(path, "rt") as fh:
             return json.load(fh)
     host = urllib.parse.urlparse(url).netloc
@@ -59,9 +74,12 @@ def http_json(url: str, allow_404: bool = False):
                 time.sleep(5 * (attempt + 1))
                 continue
             raise
+    if not cache:
+        return data
     path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(path, "wt") as fh:
         json.dump(data, fh)
+    _written.append(path)
     return data
 
 
@@ -106,6 +124,9 @@ class RaceData:
     quali_s: dict[str, float] = field(default_factory=dict)  # best qualifying lap per driver
     outline: list[list[float]] = field(default_factory=list)
     pit_lane_s: dict[str, list[float]] = field(default_factory=dict)  # pit-lane durations
+    # sprint (bool), rain_frac (share of weather samples with rain during the race),
+    # penalties_announced (race-control count), session_key, cache_version. Read by f1sim.conditions.
+    meta: dict = field(default_factory=dict)
 
     @property
     def id(self) -> str:
@@ -207,10 +228,15 @@ def _outline(session_key: int, number: int, t0: str, t1: str, n_points: int = 60
     """One lap of car positions, resampled by arc length and normalised to the unit box."""
     q = urllib.parse.quote
     url = f"{OPENF1}/location?session_key={session_key}&driver_number={number}&date>={q(t0)}&date<={q(t1)}"
-    pts = np.array([[p["x"], p["y"]] for p in http_json(url, allow_404=True)], dtype=float)
-    if len(pts) < 50:
+    for refresh in (False, True):  # a cached copy may predate a corrected feed: ask OpenF1 once more
+        pts = np.array([[p["x"], p["y"]] for p in http_json(url, allow_404=True, refresh=refresh)], dtype=float).reshape(-1, 2)
+        n_raw = len(pts)
+        pts = pts[np.r_[True, np.any(np.diff(pts, axis=0) != 0, axis=1)]] if n_raw else pts
+        # a frozen feed (the same position repeated) would draw the circuit as a coarse polygon
+        if n_raw >= 50 and len(pts) >= 0.5 * n_raw:
+            break
+    else:
         return []
-    pts = pts[np.r_[True, np.any(np.diff(pts, axis=0) != 0, axis=1)]]
     closed = np.vstack([pts, pts[:1]])
     seg = np.hypot(*np.diff(closed, axis=0).T)
     s = np.r_[0.0, np.cumsum(seg)]
@@ -226,15 +252,28 @@ def load_race(season: int, round_: int, refresh: bool = False) -> RaceData:
     """Load one race (from the processed cache if present, else from the APIs)."""
     cache = CACHE_DIR / "races" / f"{season}-{round_:02d}.json.gz"
     if cache.exists() and not refresh:
-        return RaceData.load(cache)
-    race = _fetch_race(season, round_)
+        race = RaceData.load(cache)
+        if race.meta.get("cache_version") == RACE_CACHE_VERSION:
+            return race
+    before = len(_written)
+    try:
+        race = _fetch_race(season, round_)
+    except DataNotReady:
+        # a half-published race must be fetched again next time, by any command
+        while len(_written) > before:
+            _written.pop().unlink(missing_ok=True)
+        raise
     race.save(cache)
+    _written.append(cache)
     return race
 
 
 def _fetch_race(season: int, round_: int) -> RaceData:
     base = f"{season}/{round_}"
-    doc = http_json(f"{JOLPICA}/{base}/results.json?limit=100")["MRData"]["RaceTable"]["Races"][0]
+    found = http_json(f"{JOLPICA}/{base}/results.json?limit=100")["MRData"]["RaceTable"]["Races"]
+    if not found or not found[0].get("Results"):
+        raise DataNotReady(f"{season} round {round_}: no race result published yet (Jolpica)")
+    doc = found[0]
     results = doc["Results"]
     name, date = doc["raceName"], doc["date"]
     country = doc["Circuit"]["Location"]["country"]
@@ -248,6 +287,13 @@ def _fetch_race(season: int, round_: int) -> RaceData:
         for t in lap["Timings"]:
             rows.append((id2code[t["driverId"]], int(lap["number"]), _lap_seconds(t["time"]), int(t["position"])))
     laps = pd.DataFrame(rows, columns=["driver", "lap", "time_s", "position"])
+    if laps.empty or laps["lap"].max() < total_laps:
+        raise DataNotReady(f"{season} round {round_}: lap times not fully published yet "
+                           f"({0 if laps.empty else int(laps['lap'].max())} of {total_laps} laps on Jolpica)")
+    seen = laps.groupby("driver")["lap"].agg(["count", "max"])
+    gaps = sorted(seen.index[seen["count"] != seen["max"]])
+    if gaps:
+        raise DataNotReady(f"{season} round {round_}: lap times missing mid-race for {', '.join(gaps)} (Jolpica)")
     pits = _jolpica_all(f"{base}/pitstops", "RaceTable", "PitStops")
     quali = http_json(f"{JOLPICA}/{base}/qualifying.json?limit=100")["MRData"]["RaceTable"]["Races"]
     quali_s: dict[str, float] = {}
@@ -257,8 +303,16 @@ def _fetch_race(season: int, round_: int) -> RaceData:
             quali_s[q["Driver"]["code"]] = min(times)
 
     # --- OpenF1: session, drivers, stints, race control ----------------------------------
-    sessions = http_json(f"{OPENF1}/sessions?year={season}&session_name=Race")
-    session = min(sessions, key=lambda s: abs((pd.Timestamp(s["date_start"]).tz_localize(None) - pd.Timestamp(date)).days))
+    def days_off(s: dict) -> int:
+        return abs((pd.Timestamp(s["date_start"]).tz_localize(None) - pd.Timestamp(date)).days)
+
+    url = f"{OPENF1}/sessions?year={season}&session_name=Race"
+    sessions = http_json(url)
+    if not sessions or min(map(days_off, sessions)) > 1:
+        sessions = http_json(url, refresh=True)  # the cached list may predate this race
+    session = min(sessions, key=days_off) if sessions else None
+    if session is None or days_off(session) > 1:
+        raise DataNotReady(f"{season} round {round_}: no OpenF1 race session near {date} yet")
     key = session["session_key"]
     of1_drivers = {d["driver_number"]: d for d in http_json(f"{OPENF1}/drivers?session_key={key}")}
     num2code = {n: d["name_acronym"] for n, d in of1_drivers.items()}
@@ -278,6 +332,9 @@ def _fetch_race(season: int, round_: int) -> RaceData:
         laps.loc[mask, "tyre_age"] = laps.loc[mask, "lap"] - st["lap_start"] + 1 + int(st.get("tyre_age_at_start") or 0)
         laps.loc[mask, "stint"] = int(st["stint_number"])
     laps = laps.sort_values(["driver", "lap"]).reset_index(drop=True)
+    if (laps["compound"] == "UNKNOWN").mean() > 0.05:
+        raise DataNotReady(f"{season} round {round_}: tyre stints not fully published yet "
+                           f"({(laps['compound'] == 'UNKNOWN').mean():.0%} of laps have no compound on OpenF1)")
     # Stint boundaries are the source of truth for pit laps (a stop on lap L = stint ends on L).
     nxt = laps.groupby("driver")["stint"].shift(-1)
     prv = laps.groupby("driver")["stint"].shift(1)
@@ -338,7 +395,27 @@ def _fetch_race(season: int, round_: int) -> RaceData:
             t1 = t0 + pd.Timedelta(seconds=float(wl[wl["lap"] == lap]["time_s"].iloc[0]))
             outline = _outline(key, win["number"], t0.strftime("%Y-%m-%dT%H:%M:%S.%f"), t1.strftime("%Y-%m-%dT%H:%M:%S.%f"))
 
+    if not outline:
+        raise DataNotReady(f"{season} round {round_}: no usable car positions for the track outline yet (OpenF1: none, or too coarse to draw the circuit)")
+
+    schedule = http_json(f"{JOLPICA}/{base}.json")["MRData"]["RaceTable"]["Races"]
+    weather = http_json(f"{OPENF1}/weather?session_key={key}", allow_404=True) or []
+    if lights:
+        t0 = min(lights)
+        t1 = t0 + pd.Timedelta(seconds=float(laps.groupby("driver")["time_s"].sum().max()))
+        weather = [w for w in weather if t0 <= pd.Timestamp(w["date"]) <= t1]
+    announced = {m["message"] for m in control
+                 if re.search(r"TIME PENALTY FOR CAR", (m.get("message") or "").upper())
+                 and "SERVED" not in m["message"].upper()}
+    meta = {
+        "cache_version": RACE_CACHE_VERSION,
+        "session_key": key,
+        "sprint": bool(schedule and "Sprint" in schedule[0]),
+        "rain_frac": round(float(np.mean([bool(w.get("rainfall")) for w in weather])), 3) if weather else None,
+        "penalties_announced": len(announced),
+    }
     return RaceData(
         season=season, round=round_, name=name, slug=slug, country=country, date=date, total_laps=total_laps,
         drivers=drivers, laps=laps, neutralisations=neutral, quali_s=quali_s, outline=outline, pit_lane_s=pit_lane_s,
+        meta=meta,
     )

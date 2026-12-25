@@ -5,7 +5,14 @@
   "round": 1,
   "name": "Bahrain Grand Prix",
   "country": "Bahrain",
-  "date": "2023-03-05"
+  "date": "2023-03-05",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 0.0,
+   "rho": 0.961,
+   "gap_err_median_s": 6.8
+  },
+  "warnings": []
  },
  {
   "id": "2023-02-saudi-arabian",
@@ -13,7 +20,14 @@
   "round": 2,
   "name": "Saudi Arabian Grand Prix",
   "country": "Saudi Arabia",
-  "date": "2023-03-19"
+  "date": "2023-03-19",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 0.0,
+   "rho": 0.975,
+   "gap_err_median_s": 2.1
+  },
+  "warnings": []
  },
  {
   "id": "2023-07-spanish",
@@ -21,7 +35,16 @@
   "round": 7,
   "name": "Spanish Grand Prix",
   "country": "Spain",
-  "date": "2023-06-04"
+  "date": "2023-06-04",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 1.0,
+   "rho": 0.938,
+   "gap_err_median_s": 2.1
+  },
+  "warnings": [
+   "TSU: 5 s post-race time penalty (P9 on track, P12 classified) is in the official result but not in the simulation"
+  ]
  },
  {
   "id": "2023-09-austrian",
@@ -29,7 +52,19 @@
   "round": 9,
   "name": "Austrian Grand Prix",
   "country": "Austria",
-  "date": "2023-07-02"
+  "date": "2023-07-02",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 1.0,
+   "rho": 0.968,
+   "gap_err_median_s": 5.8
+  },
+  "warnings": [
+   "SAI: 10 s post-race time penalty (P4 on track, P6 classified) is in the official result but not in the simulation",
+   "HAM: 10 s post-race time penalty (P7 on track, P8 classified) is in the official result but not in the simulation",
+   "GAS: 10 s post-race time penalty (P9 on track, P10 classified) is in the official result but not in the simulation",
+   "ALB: 10 s post-race time penalty is in the official result but not in the simulation"
+  ]
  },
  {
   "id": "2023-11-hungarian",
@@ -37,7 +72,16 @@
   "round": 11,
   "name": "Hungarian Grand Prix",
   "country": "Hungary",
-  "date": "2023-07-23"
+  "date": "2023-07-23",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 1.0,
+   "rho": 0.938,
+   "gap_err_median_s": 2.0
+  },
+  "warnings": [
+   "LEC: 5 s post-race time penalty (P6 on track, P7 classified) is in the official result but not in the simulation"
+  ]
  },
  {
   "id": "2023-15-singapore",
@@ -45,7 +89,16 @@
   "round": 15,
   "name": "Singapore Grand Prix",
   "country": "Singapore",
-  "date": "2023-09-17"
+  "date": "2023-09-17",
+  "fit": {
+   "badge": "poor",
+   "pos_err_median": 1.0,
+   "rho": 0.688,
+   "gap_err_median_s": 5.4
+  },
+  "warnings": [
+   "PER: 5 s post-race time penalty is in the official result but not in the simulation"
+  ]
  },
  {
   "id": "2023-22-abu-dhabi",
@@ -53,7 +106,16 @@
   "round": 22,
   "name": "Abu Dhabi Grand Prix",
   "country": "UAE",
-  "date": "2023-11-26"
+  "date": "2023-11-26",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 0.0,
+   "rho": 0.991,
+   "gap_err_median_s": 2.2
+  },
+  "warnings": [
+   "PER: 5 s post-race time penalty (P2 on track, P4 classified) is in the official result but not in the simulation"
+  ]
  },
  {
   "id": "2024-01-bahrain",
@@ -61,7 +123,14 @@
   "round": 1,
   "name": "Bahrain Grand Prix",
   "country": "Bahrain",
-  "date": "2024-03-02"
+  "date": "2024-03-02",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 0.5,
+   "rho": 0.959,
+   "gap_err_median_s": 5.4
+  },
+  "warnings": []
  },
  {
   "id": "2024-04-japanese",
@@ -69,7 +138,16 @@
   "round": 4,
   "name": "Japanese Grand Prix",
   "country": "Japan",
-  "date": "2024-04-07"
+  "date": "2024-04-07",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 1.0,
+   "rho": 0.936,
+   "gap_err_median_s": 5.6
+  },
+  "warnings": [
+   "Red flag on lap 1 is not simulated: the stoppage and the standing restart are missing, the start is replayed once"
+  ]
  },
  {
   "id": "2024-06-miami",
@@ -77,7 +155,18 @@
   "round": 6,
   "name": "Miami Grand Prix",
   "country": "USA",
-  "date": "2024-05-05"
+  "date": "2024-05-05",
+  "fit": {
+   "badge": "fair",
+   "pos_err_median": 2.0,
+   "rho": 0.949,
+   "gap_err_median_s": 4.1
+  },
+  "warnings": [
+   "SAI: 5 s post-race time penalty (P4 on track, P5 classified) is in the official result but not in the simulation",
+   "STR: 10 s post-race time penalty (P13 on track, P17 classified) is in the official result but not in the simulation",
+   "MAG: 30 s post-race time penalty (P18 on track, P19 classified) is in the official result but not in the simulation"
+  ]
  },
  {
   "id": "2024-10-spanish",
@@ -85,7 +174,16 @@
   "round": 10,
   "name": "Spanish Grand Prix",
   "country": "Spain",
-  "date": "2024-06-23"
+  "date": "2024-06-23",
+  "fit": {
+   "badge": "fair",
+   "pos_err_median": 0.0,
+   "rho": 0.985,
+   "gap_err_median_s": 16.0
+  },
+  "warnings": [
+   "HUL: 5 s post-race time penalty is in the official result but not in the simulation"
+  ]
  },
  {
   "id": "2024-11-austrian",
@@ -93,7 +191,16 @@
   "round": 11,
   "name": "Austrian Grand Prix",
   "country": "Austria",
-  "date": "2024-06-30"
+  "date": "2024-06-30",
+  "fit": {
+   "badge": "fair",
+   "pos_err_median": 0.0,
+   "rho": 0.967,
+   "gap_err_median_s": 10.8
+  },
+  "warnings": [
+   "VER: 10 s post-race time penalty is in the official result but not in the simulation"
+  ]
  },
  {
   "id": "2024-13-hungarian",
@@ -101,7 +208,14 @@
   "round": 13,
   "name": "Hungarian Grand Prix",
   "country": "Hungary",
-  "date": "2024-07-21"
+  "date": "2024-07-21",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 1.0,
+   "rho": 0.982,
+   "gap_err_median_s": 5.6
+  },
+  "warnings": []
  },
  {
   "id": "2024-15-dutch",
@@ -109,7 +223,14 @@
   "round": 15,
   "name": "Dutch Grand Prix",
   "country": "Netherlands",
-  "date": "2024-08-25"
+  "date": "2024-08-25",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 1.0,
+   "rho": 0.985,
+   "gap_err_median_s": 4.1
+  },
+  "warnings": []
  },
  {
   "id": "2024-16-italian",
@@ -117,7 +238,17 @@
   "round": 16,
   "name": "Italian Grand Prix",
   "country": "Italy",
-  "date": "2024-09-01"
+  "date": "2024-09-01",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 1.0,
+   "rho": 0.951,
+   "gap_err_median_s": 3.6
+  },
+  "warnings": [
+   "MAG: 10 s post-race time penalty (P9 on track, P10 classified) is in the official result but not in the simulation",
+   "RIC: 15 s post-race time penalty (P12 on track, P13 classified) is in the official result but not in the simulation"
+  ]
  },
  {
   "id": "2024-20-mexico-city",
@@ -125,7 +256,14 @@
   "round": 20,
   "name": "Mexico City Grand Prix",
   "country": "Mexico",
-  "date": "2024-10-27"
+  "date": "2024-10-27",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 1.0,
+   "rho": 0.971,
+   "gap_err_median_s": 2.1
+  },
+  "warnings": []
  },
  {
   "id": "2025-14-hungarian",
@@ -133,6 +271,81 @@
   "round": 14,
   "name": "Hungarian Grand Prix",
   "country": "Hungary",
-  "date": "2025-08-03"
+  "date": "2025-08-03",
+  "fit": {
+   "badge": "fair",
+   "pos_err_median": 2.0,
+   "rho": 0.893,
+   "gap_err_median_s": 4.5
+  },
+  "warnings": [
+   "LEC: 5 s post-race time penalty is in the official result but not in the simulation"
+  ]
+ },
+ {
+  "id": "2026-01-australian",
+  "season": 2026,
+  "round": 1,
+  "name": "Australian Grand Prix",
+  "country": "Australia",
+  "date": "2026-03-08",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 0.0,
+   "rho": 0.982,
+   "gap_err_median_s": 4.1
+  },
+  "warnings": [
+   "Heavy attrition: 7 of 22 cars did not take the flag; retirements are replayed as they happened and fit quality rests on few cars",
+   "No pit-lane path could be traced from the car positions: pit stops are drawn on a generic pit lane"
+  ]
+ },
+ {
+  "id": "2026-03-japanese",
+  "season": 2026,
+  "round": 3,
+  "name": "Japanese Grand Prix",
+  "country": "Japan",
+  "date": "2026-03-29",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 1.0,
+   "rho": 0.967,
+   "gap_err_median_s": 3.3
+  },
+  "warnings": []
+ },
+ {
+  "id": "2026-08-austrian",
+  "season": 2026,
+  "round": 8,
+  "name": "Austrian Grand Prix",
+  "country": "Austria",
+  "date": "2026-06-28",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 0.0,
+   "rho": 0.99,
+   "gap_err_median_s": 2.6
+  },
+  "warnings": []
+ },
+ {
+  "id": "2026-23-abu-dhabi",
+  "season": 2026,
+  "round": 23,
+  "name": "Abu Dhabi Grand Prix",
+  "country": "UAE",
+  "date": "2026-12-06",
+  "fit": {
+   "badge": "good",
+   "pos_err_median": 1.0,
+   "rho": 0.942,
+   "gap_err_median_s": 3.2
+  },
+  "warnings": [
+   "NOR: 5 s post-race time penalty (P4 on track, P5 classified) is in the official result but not in the simulation",
+   "LAW: 5 s post-race time penalty (P10 on track, P13 classified) is in the official result but not in the simulation"
+  ]
  }
 ]

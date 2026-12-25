@@ -235,6 +235,64 @@ Suggested follow-ups: simulate from the real state at the decision lap by defaul
 stops as optional inputs; fit SC/VSC rates per track from several seasons; validate generated safety cars; add wet
 races only after an intermediate/wet crossover model exists.
 
+## 2026 races
+
+2026 changed the cars, the power units and the tyres, and the grid grew to 11 teams and 22 cars. Nothing in the
+model, the fit or the simulator was changed or tuned for 2026: the four races below went through
+`uv run python -m f1sim add` with the code as it was for 2023-2025. The pipeline needed no 2026-specific handling:
+the driver and team lists come from the APIs, the compounds are still SOFT / MEDIUM / HARD / INTERMEDIATE / WET,
+and no new field is required.
+
+**Which races.** Abu Dhabi (round 23) is the most recent completed race. Australia (1) and Japan (3) were the first
+dry non-sprint rounds; Austria (8) was added after those three, chosen from the condition survey (dry, no sprint,
+no wet laps) before its fit numbers were known. No race was dropped because of its fit numbers.
+Of the 14 rounds surveyed, three are `NOT READY`. For Monaco (6) and round 13, OpenF1 has no car positions for a
+track outline. Hungary (11) was added at first (fit 1.0 / 0.97 / 7.1 s, "good") and then removed: OpenF1's car
+positions for that race are frozen for seconds at a time (26 distinct points in a 315-sample lap), so the track map
+came out as a coarse polygon and the pit lane cut across it. An independent browser test caught it; `add` now
+rejects such a feed, and a traced pit lane that strays from the track is replaced by the generic one with a warning.
+
+```
+uv run python -m f1sim add 2026 1    # and 3, 8, 23
+uv run python -m f1sim validate --races 2026-1,2026-3,2026-8,2026-23   # 500 runs per race and variant
+```
+
+Cells are median finishing-position error / Spearman rho / median top-10 gap error. Targets: <= 1.5, >= 0.80,
+<= 10 s. **Bold** marks a missed target in a simulator column.
+
+| Race | n | sim (race pace) | sim (1st-half pace) | sim (1st-half refit) | sim (quali pace) | sim (no pace) | pace rank, no sim | grid | after lap 1 |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026 Australian | 15 | 0.0 / 0.98 / 4.1 s | 0.0 / 0.95 / **11.3 s** | 1.0 / 0.96 / 7.0 s | 1.0 / 0.89 / **11.5 s** | 1.0 / 0.88 / **11.7 s** | 1.0 / 0.96 | 1.0 / 0.78 | 2.0 / 0.75 |
+| 2026 Japanese | 20 | 1.0 / 0.97 / 3.3 s | 1.0 / 0.95 / 9.7 s | 1.0 / 0.96 / 7.1 s | 1.0 / 0.93 / 2.6 s | 1.0 / 0.92 / 8.4 s | 2.0 / 0.95 | 1.5 / 0.92 | 1.0 / 0.88 |
+| 2026 Austrian | 18 | 0.0 / 0.99 / 2.6 s | 0.0 / 1.00 / 6.1 s | 0.0 / 0.99 / 8.4 s | 1.0 / 0.95 / **16.4 s** | 1.5 / 0.82 / **12.7 s** | 1.0 / 0.98 | 1.0 / 0.92 | 1.0 / 0.91 |
+| 2026 Abu Dhabi | 19 | 1.0 / 0.94 / 3.2 s | 1.0 / 0.96 / **16.3 s** | 1.0 / 0.86 / **12.3 s** | 1.0 / 0.91 / 9.0 s | **2.0** / 0.86 / **15.7 s** | 2.0 / 0.90 | 1.0 / 0.91 | 1.0 / 0.90 |
+| **Pooled** | | 1.0 / 0.97 / 3.2 s | 0.5 / 0.96 / **10.1 s** | 1.0 / 0.94 / 8.1 s | 1.0 / 0.92 / 8.4 s | 1.0 / 0.87 / **11.2 s** | 1.0 / 0.95 | 1.0 / 0.88 | 1.5 / 0.86 |
+
+The badge in the app is the "race pace" column (in sample: pace fitted on the same race).
+
+| Race | Badge | Median position error | Rho | Top-10 gap error | Warnings |
+|---|---|---|---|---|---|
+| 2026 Australian | good | 0.0 | 0.98 | 4.1 s | heavy attrition (7 of 22 out), no pit-lane path |
+| 2026 Japanese | good | 1.0 | 0.97 | 3.3 s | none |
+| 2026 Austrian | good | 0.0 | 0.99 | 2.6 s | none |
+| 2026 Abu Dhabi | good | 1.0 | 0.94 | 3.2 s | NOR and LAW 5 s post-race penalties |
+
+How to read this honestly:
+- **In sample, all four meet all three targets.** That is the weakest claim: the pace comes from the race itself.
+- **Out of sample (first-half pace), positions and rho hold, gaps do not always.** Australia (11.3 s) and Abu Dhabi
+  (16.3 s) miss the gap target, and pooled it is 10.1 s against a 10 s limit: a miss. Abu Dhabi also
+  misses with the first-half refit (12.3 s). This is the same weakness as in 2023-2025: second-half pace changes
+  that first-half laps do not show.
+- **The baselines are strong in 2026.** Starting grid alone gives 1.0 / 0.88 pooled and pace rank without a
+  simulator 1.0 / 0.95, against 1.0 / 0.97 for the simulator. These four races had little reordering, so they are
+  an easy test for finishing order; the simulator's measurable advantage here is the gaps (the baselines have none).
+- **Small samples.** Australia scores only 15 cars; a median over 15 is coarse.
+- **Not checked:** the post-race penalties are inferred from the difference between the official gap and the summed
+  lap times, not read from the stewards' documents. Whether 2026 tyre degradation or energy deployment differs in a
+  way the per-stint model misses was not studied; the metrics above are the only evidence.
+- **Not covered:** no wet, red-flagged or sprint-weekend 2026 race was added. Canada (7 intermediate laps, 8 cars
+  out) and the Netherlands (rain on slicks) would be added with warnings; none of the surveyed rounds is refused.
+
 ## Unseen-race test (Dec 2026)
 
 Three races that were not in the app and were never used while building or checking the model: 2024 Japan (round 4),
