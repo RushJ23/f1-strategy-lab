@@ -74,7 +74,11 @@ export function parseRace(raw: unknown): Race {
   const neutralisations = arr(raw.neutralisations)
     .filter(isObj)
     .filter((n) => n.type === "SC" || n.type === "VSC" || n.type === "RED")
-    .map((n) => ({ type: n.type, start_lap: num(n.start_lap, 1), end_lap: num(n.end_lap, 1) }) as Neutralisation);
+    .map((n) => {
+      const first = arr(n.laps).filter(isObj)[0];
+      const deploy = first && typeof first.deploy_time_s === "number" ? { deploy_time_s: first.deploy_time_s } : {};
+      return { type: n.type, start_lap: num(n.start_lap, 1), end_lap: num(n.end_lap, 1), ...deploy } as Neutralisation;
+    });
   return {
     schema_version: num(raw.schema_version),
     id: str(raw.id),

@@ -52,11 +52,13 @@ export function buildRaceView(race: Race): RaceView {
   const traces = cars.map((c) => c.trace);
   const flagTime = winnerFinishTime(traces);
   const leader = traces.find((tr) => endTime(tr) === flagTime) ?? traces[0];
-  const bands = race.neutralisations.map((n) => ({
-    type: n.type,
-    start: leader.cum[Math.min(Math.max(n.start_lap - 1, 0), leader.laps)],
-    end: leader.cum[Math.min(Math.max(n.end_lap, 0), leader.laps)],
-  }));
+  const bands = race.neutralisations.map((n) => {
+    const lapStart = leader.cum[Math.min(Math.max(n.start_lap - 1, 0), leader.laps)];
+    const end = leader.cum[Math.min(Math.max(n.end_lap, 0), leader.laps)];
+    // A period called part-way through its first lap starts then, not at the start of that lap.
+    const start = Math.min(Math.max(n.deploy_time_s ?? lapStart, lapStart), end);
+    return { type: n.type, start, end };
+  });
   return {
     race,
     track: orientTrack(race.track),

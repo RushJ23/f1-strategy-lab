@@ -58,6 +58,8 @@ export interface Neutralisation {
   type: NeutralisationType;
   start_lap: number;
   end_lap: number;
+  /** Race time the period was called, when it started part-way through start_lap. */
+  deploy_time_s?: number;
 }
 
 export interface CompoundModel {

@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseIndex, parseRace } from "./data";
 import { makeShiftedGhost } from "./ghost";
-import { buildTrace, endTime } from "./timing";
+import { buildTrace, computeStandings, endTime } from "./timing";
+import { buildRaceView } from "./view";
 
 const dir = fileURLToPath(new URL("../../public/data/races/", import.meta.url));
 const read = (file: string): unknown => JSON.parse(readFileSync(dir + file, "utf8"));
@@ -35,6 +36,15 @@ describe("fixture files match the interface", () => {
         d.laps.forEach((lap, i) => expect(lap.lap).toBe(i + 1));
         expect(d.color).toMatch(/^#[0-9A-F]{6}$/i);
       }
+      // After the last car stops, the tower shows the official classification.
+      const view = buildRaceView(race);
+      const final = computeStandings(view.cars, view.duration + 1).map((r) => r.code);
+      const official = race.drivers.filter((d) => d.finish).sort((x, y) => x.finish! - y.finish!).map((d) => d.code);
+      expect(final.slice(0, official.length)).toEqual(official);
+      // Neutralisation bands never start before the period was called.
+      race.neutralisations.forEach((n, i) => {
+        if (n.deploy_time_s !== undefined) expect(view.bands[i].start).toBeGreaterThanOrEqual(Math.min(n.deploy_time_s, view.bands[i].end));
+      });
       // Positions at the end of each lap are a permutation of 1..n among cars that completed it.
       for (let lap = 1; lap <= race.total_laps; lap++) {
         const pos = race.drivers.filter((d) => d.laps.length >= lap).map((d) => d.laps[lap - 1].position);
