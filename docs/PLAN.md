@@ -20,8 +20,8 @@ strategies) and models the field (traffic, overtaking difficulty, SC), plus grea
 |---|-----------|--------|---------------|----|
 | M0 | Feasibility spike: ingest + fit + sim + validation harness (go/kill) | done (GO) | 72443327 | #2 |
 | M1a | Web shell: race picker, track map + real/ghost car animation from mock/real export JSON | done, live | 544f083e | #1 |
-| M1b | TS sim port (Web Worker), strategy editor, MC results panel, deploy | running | | |
-| M2 | Famous what-ifs gallery + shareable links + README GIF + LinkedIn storyboard | todo | | |
+| M1b | TS sim port (Web Worker), strategy editor, MC results panel, deploy | done | 648e7a3c | #3 |
+| M2 | Honest ghost, famous what-ifs gallery, README GIF, LinkedIn storyboard | running | 648e7a3c | |
 
 ## M0 go/kill criteria (finalised)
 Evaluate on >= 8 dry races from 2023-2024 (e.g. Bahrain 23, Saudi 23, Spain 23, Austria 23, Hungary 23, Abu Dhabi 23,
