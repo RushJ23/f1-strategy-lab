@@ -267,10 +267,13 @@ What went wrong, without fixing it:
   Colapinto 11th instead of 18th). The top two are right in both modes. Rho stays above 0.80.
 - **Netherlands, gaps.** The order is nearly exact (rho 0.98), but with first-half pace the top-10 gaps to the
   winner are off by 15 s. The likely cause is the same as in the M0 leakage guard: pace differences in the second half that first-half laps do not show.
-- **Japan, red flag.** The race was red-flagged on lap 1 (Ricciardo/Albon) and restarted from the grid. The ingest
-  records it as one RED lap, lap 2 is 1,711 s long, and the simulator replays it as a neutralised lap. It ran
-  without changes, so no substitute race was needed. Three cars do not finish (RIC, ALB, ZHO) and are excluded from
-  the table as in the other races.
+- **Japan, red flag.** The race was red-flagged on lap 1 (Ricciardo/Albon) and restarted from the grid. The
+  simulator does not model the stoppage: every car is in the pit lane for it, so no safety-car schedule is derived
+  and a run from the grid treats laps 1-3 as ordinary green laps. The result still holds up because the 28-minute
+  wait (lap 2 is 1,711 s) is the same for every car and the restart was a standing start in grid order, so nothing
+  the model cares about was lost; a mid-race red flag with a tyre change would not be handled this way. No
+  substitute race was used. The what-if below starts from the real race state after lap 3, so it is unaffected.
+  Three cars do not finish (RIC, ALB, ZHO) and are excluded from the table as in the other races.
 
 ### Per-driver finishing positions (predicted = rank of mean simulated finish)
 
@@ -391,6 +394,9 @@ strategy editor, run with 1,000 runs, replayed with the ghost car, and reopened 
 results. No crashes or console errors. Real bugs found and fixed in this PR:
 - The header's race list could not wrap, so the page was wider than the window below about 1,500 px (already true
   for 2023) and below about 1,650 px with nine races in 2024. The list now wraps.
+- The export dropped a red flag that has no simulator schedule, so playback showed "Green" through Suzuka's
+  stoppage. The period is now exported (laps 1-2, empty schedule), playback shows the red flag, and the editor says
+  it is not simulated. Simulation results are unchanged.
 - Two web tests assumed 14 races and that no real lap is longer than 400 s (Suzuka's red-flag lap is 1,711 s).
 
 Noted, not changed: playback through Suzuka's red-flag lap takes 28 s even at 60x (use the scrubber or
