@@ -11,7 +11,7 @@ GitHub Pages workflow). This milestone turns it into the real product and puts i
 
 ## Task
 1. **TypeScript port of the simulator** (`web/src/sim/`), following `docs/SIM_SPEC.md` exactly, run in a Web Worker.
-   Seeded RNG. **Parity test:** add a Python script that dumps golden outputs (deterministic mode: noise off, plus summary stats
+   Mirror the semantics of `uv run python -m f1sim whatif` (stints, --sc random|actual|none, start-from-lap). Seeded RNG. **Parity test:** add a Python script that dumps golden outputs (deterministic mode: noise off, plus summary stats
    of a 2000-run MC for 2-3 races and strategies) to `web/src/sim/__fixtures__/`, and vitest tests asserting the TS port matches
    (deterministic: lap times within 1e-6 s and identical order; MC: mean finishing position per driver within 0.15, P(win) within 3 pts).
 2. **Strategy editor**: pick a driver, edit stints (compound, pit lap), add/remove stops, with validation (two dry compounds rule,
