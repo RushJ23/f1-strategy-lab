@@ -41,6 +41,7 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("round", type=int, nargs="?")
     e.add_argument("--all", action="store_true", help="export the whole M0 validation set")
     e.add_argument("--out", type=Path, default=None)
+    sub.add_parser("pitlane", help="add the real pit-lane path (OpenF1 car positions) to the exported races")
     f = sub.add_parser("fixtures", help="write the golden outputs the TypeScript port is tested against")
     f.add_argument("--out", type=Path, default=None)
     p = sub.add_parser("plots", help="write report plots to docs/img")
@@ -91,6 +92,11 @@ def main(argv: list[str] | None = None) -> None:
             path = export_race(season, round_, args.out or OUT_DIR)
             check_export(json.loads(path.read_text()))
             print(f"wrote {path} ({path.stat().st_size / 1024:.0f} kB)")
+    elif args.cmd == "pitlane":
+        from .export import OUT_DIR
+        from .pitlane import add_pit_lanes
+
+        add_pit_lanes(OUT_DIR)
     elif args.cmd == "fixtures":
         from .parity import FIXTURE_DIR, write_fixtures
 

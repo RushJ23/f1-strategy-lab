@@ -69,7 +69,7 @@ export function GhostPanel({ view, clock, driver, real, ghost, result, stints, s
     <section className="panel ghost-panel">
       <header className="panel-head">
         <h2>Ghost vs real</h2>
-        {ghost && <span className={`tag${stale ? " tag-soon" : " tag-live"}`}>{stale ? "Strategy edited" : "Median simulated run"}</span>}
+        {ghost && <span className={`tag${stale ? " tag-soon" : " tag-live"}`}>{stale ? "Strategy edited" : "Median paired run"}</span>}
       </header>
       <div className="driver-card" style={{ borderColor: driver.color }}>
         <span className="number" style={{ color: driver.color }}>{driver.number}</span>
@@ -83,12 +83,12 @@ export function GhostPanel({ view, clock, driver, real, ghost, result, stints, s
           <span className="label">Ghost vs real car</span>
           <strong data-testid="ghost-delta">{started ? formatDelta(delta) : "\u00b10.000"}<small>s</small></strong>
           <span className="delta-note">
-            {tone === "even" ? "Level" : tone === "ahead" ? "Ghost ahead" : "Ghost behind"} · ghost P{posAt(result.ghost.laps, ghost)} in its simulated race · real P{posAt(driver.laps, real)}
+            {tone === "even" ? "Level" : tone === "ahead" ? "Ghost ahead" : "Ghost behind"} · ghost P{posAt(result.ghost.laps, ghost)} among the real cars · real P{posAt(driver.laps, real)}
           </span>
           <button className="link" onClick={watch}>Watch from lap {Math.max(1, from)}</button>
         </div>
       ) : (
-        <p className="hint">Edit the strategy below and run the simulation: the ghost car then follows the median simulated outcome.</p>
+        <p className="hint">Edit the strategy below and run the simulation: the ghost is then the real car plus what the strategy change did, lap by lap, in the median simulated run.</p>
       )}
       <StintBar label="Real" stints={driver.actual_strategy.stints} totalLaps={total} lap={progressAt(real.trace, time)} />
       <StintBar label="What-if" stints={stints} totalLaps={total} lap={progressAt((ghost ?? real).trace, time)} />
@@ -276,7 +276,7 @@ export function MonteCarloPanel({ result, driver, stale, error }: { result: What
   const share = (counts: number[], upTo: number) => counts.slice(0, upTo).reduce((a, b) => a + b, 0) / runs;
   const d = result.timeDelta;
   const shift = whatif.meanPos - actual.meanPos;
-  const verdict = Math.abs(shift) < 0.15 && Math.abs(d?.mean ?? 0) < 1 ? "No clear difference" : shift < 0 || (Math.abs(shift) < 0.15 && (d?.mean ?? 0) < 0) ? "What-if is better" : "What-if is worse";
+  const verdict = Math.abs(shift) < 0.15 && Math.abs(d?.median ?? 0) < 1 ? "No clear difference" : shift < 0 || (Math.abs(shift) < 0.15 && (d?.median ?? 0) < 0) ? "What-if is better" : "What-if is worse";
   return (
     <section className="panel mc-panel" data-testid="mc-results">
       <header className="panel-head">
@@ -308,7 +308,7 @@ export function MonteCarloPanel({ result, driver, stale, error }: { result: What
         <div><span className="label">P(gain places)</span><strong className="good">{pct(result.pBetter)}</strong><small>lose: {pct(result.pWorse)}</small></div>
         <div>
           <span className="label">Race time</span>
-          <strong className={d && d.mean < 0 ? "good" : d && d.mean > 0 ? "bad" : ""}>{d ? signedSeconds(d.mean) : "n/a"}</strong>
+          <strong data-testid="time-delta" className={d && d.median < 0 ? "good" : d && d.median > 0 ? "bad" : ""}>{d ? signedSeconds(d.median) : "n/a"}</strong>
           <small>{d ? `${signedSeconds(d.p10)} to ${signedSeconds(d.p90)}` : "did not finish"}</small>
         </div>
         <div>
@@ -322,7 +322,7 @@ export function MonteCarloPanel({ result, driver, stale, error }: { result: What
           ? `Really finished P${real}. The model puts the real strategy at ${pos(actual.meanPos)} on average (P${real} or better in ${pct(share(actual.counts, real))} of runs) and the what-if at ${pos(whatif.meanPos)} (${pct(share(whatif.counts, real))}).`
           : `Not classified in the real race (${driver.status}); the simulation keeps the retirement.`}
         {result.request.sc === "random" && ` Safety cars: ${result.scDraws} random schedules, ${result.drawsWithNeutralisation} with at least one period.`}
-        {" "}P(gain) compares the two strategies run by run with the same random numbers.
+        {" "}P(gain) and the race time (median, with the 10-90% range) compare the two strategies run by run with the same random numbers; the ghost car replays the median run. For a lapped car, race time covers the laps it really completed.
       </p>
       {note}
     </section>

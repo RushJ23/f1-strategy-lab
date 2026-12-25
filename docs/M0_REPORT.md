@@ -114,6 +114,24 @@ What the numbers say:
   better gaps; with no pace at all the simulator is no better than the after-lap-1 baseline.
 - Lap-by-lap, the median simulated position is on average 1.18 places from the real one.
 
+## Races added in M2
+
+Four more dry races were exported for the famous what-ifs gallery and validated the same way
+(`uv run python -m f1sim validate --races 2023-15,2024-6,2024-13,2024-16`). They are not part of the 10-race
+headline figures above. Cells as in the metrics table.
+
+| Race | n | sim (race pace) | sim (1st-half pace) | sim (1st-half refit) | sim (quali pace) | sim (no pace) | pace rank, no sim | grid | after lap 1 |
+|---|---|---|---|---|---|---|---|---|---|
+| 2023 Singapore | 16 | 1.0 / 0.69 / 5.4 s | 1.5 / 0.44 / 14.1 s | 2.0 / 0.35 / 13.2 s | 3.0 / 0.34 / 19.1 s | 1.0 / 0.62 / 14.0 s | 2.5 / 0.61 | 4.0 / 0.34 | 3.5 / 0.43 |
+| 2024 Miami | 19 | 2.0 / 0.95 / 4.1 s | 1.0 / 0.94 / 5.0 s | 1.0 / 0.94 / 6.6 s | 1.0 / 0.95 / 5.3 s | 2.0 / 0.86 / 10.1 s | 3.0 / 0.74 | 2.0 / 0.81 | 3.0 / 0.78 |
+| 2024 Hungarian | 19 | 1.0 / 0.98 / 5.6 s | 0.0 / 0.91 / 8.6 s | 1.0 / 0.92 / 4.9 s | 2.0 / 0.79 / 17.0 s | 1.0 / 0.94 / 13.8 s | 1.0 / 0.95 | 2.0 / 0.79 | 2.0 / 0.75 |
+| 2024 Italian | 19 | 1.0 / 0.95 / 3.6 s | 1.0 / 0.93 / 4.7 s | 2.0 / 0.92 / 8.9 s | 1.0 / 0.92 / 7.8 s | 3.0 / 0.65 / 13.3 s | 2.0 / 0.91 | 1.0 / 0.88 | 1.0 / 0.95 |
+| **Pooled (these 4)** | | **1.0 / 0.89 / 4.3 s** | **1.0 / 0.80 / 6.9 s** | **1.0 / 0.78 / 7.6 s** | **1.0 / 0.75 / 10.3 s** | **2.0 / 0.77 / 11.7 s** | **2.0 / 0.80** | **2.0 / 0.71** | **2.0 / 0.73** |
+
+With race pace: mean error 1.45 places, 67% within one place. Singapore is the weak one (rho 0.69, 16 scored cars). Miami is weaker for the winner specifically: Norris led after stopping under the safety car, and the
+model puts his real strategy at P3.2 on average, so read that gallery card as a comparison of the two strategies,
+not as a prediction of the win.
+
 ## Famous calls
 
 `f1sim/calls.py` starts each run from the real race state just before the decision (real lap times up to that lap),

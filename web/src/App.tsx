@@ -15,6 +15,7 @@ import { activeNeutralisation, buildRaceView, ghostCar, leaderLap, type RaceView
 import { Cancelled, SimClient } from "./sim/client";
 import type { ScMode } from "./sim/types";
 import { historyLimit, type WhatIfResult } from "./sim/whatif";
+import { About, Gallery } from "./components/Overlays";
 import type { Race, RaceIndexEntry } from "./types";
 
 const NEUTRAL_LABEL = { SC: "Safety car", VSC: "Virtual safety car", RED: "Red flag" } as const;
@@ -66,6 +67,8 @@ export function App() {
   /** Link state waiting for its race to load, and whether to run it once applied. */
   const pending = useRef<Partial<ShareState> | null>(null);
   const autoRun = useRef(false);
+  const autoPlay = useRef(false);
+  const [overlay, setOverlay] = useState<"gallery" | "about" | null>(() => (location.hash.length > 1 ? null : "gallery"));
 
   useEffect(() => () => sim.dispose(), [sim]);
 
@@ -90,6 +93,7 @@ export function App() {
       if (share?.runs) setRuns(share.runs);
       if (share?.seed !== undefined) setSeed(share.seed);
       autoRun.current = Boolean(linked?.stints);
+      autoPlay.current = Boolean(linked?.stints && linked.play);
     },
     [clearRun],
   );
@@ -143,20 +147,27 @@ export function App() {
     if (shareKey && location.hash.slice(1) !== shareKey) history.replaceState(null, "", `#${shareKey}`);
   }, [shareKey]);
 
+  /** Load a what-if from link state: in the open race, or after switching to its race. */
+  const openShare = useCallback(
+    (share: Partial<ShareState>) => {
+      if (race && share.race === race.id) show(race, share);
+      else if (index.some((e) => e.id === share.race)) {
+        pending.current = share;
+        setRaceId(share.race!);
+      }
+    },
+    [race, index, show],
+  );
+
   // A link pasted or edited in the address bar of the open app.
   useEffect(() => {
     const onHash = () => {
       const share = decodeShare(location.hash);
-      if (!share.race || location.hash.slice(1) === shareKey) return;
-      if (race && share.race === race.id) show(race, share);
-      else if (index.some((e) => e.id === share.race)) {
-        pending.current = share;
-        setRaceId(share.race);
-      }
+      if (share.race && location.hash.slice(1) !== shareKey) openShare(share);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, [race, index, shareKey, show]);
+  }, [shareKey, openShare]);
 
   const run = useCallback(() => {
     if (!race || !selected || !shareKey || errors.length) return;
@@ -188,6 +199,23 @@ export function App() {
     () => (whatIf && entry ? ghostCar({ driver: entry.driver.code, laps: whatIf.ghost.laps, stints: whatIf.stints }, entry.car, view ? endTime(view.leader) : Infinity) : null),
     [whatIf, entry],
   );
+  // A gallery link plays the ghost from just before the strategies diverge.
+  useEffect(() => {
+    if (!ghost || !whatIf || !entry || !autoPlay.current) return;
+    autoPlay.current = false;
+    clock.seek(entry.car.trace.cum[Math.max(0, whatIf.request.fromLap - 1)] ?? 0);
+    clock.setSpeed(30);
+    clock.play();
+  }, [ghost, whatIf, entry, clock]);
+  const openCard = (link: string) => {
+    setOverlay(null);
+    // Back returns to the setup that was open before the card
+    if (shareKey) history.pushState(null, "", location.href);
+    // before the race list has loaded, leave the link in the URL for the first load to pick up
+    if (!index.length) location.hash = `${link}&play=1`;
+    else openShare({ ...decodeShare(link), play: true });
+  };
+
   // A ghost slower than the whole field finishes after the real race does.
   useEffect(() => {
     if (view) clock.setDuration(Math.max(view.duration, ghost ? endTime(ghost.trace) : 0));
@@ -211,7 +239,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Focused controls keep their own keys.
-      if (e.target instanceof Element && e.target.closest("button, input, select, textarea, [role=button]")) return;
+      if (e.target instanceof Element && e.target.closest("button, input, select, textarea, [role=button], [role=dialog]")) return;
       if (e.code === "Space") {
         e.preventDefault();
         clock.toggle();
@@ -266,6 +294,10 @@ export function App() {
               ))}
           </div>
         </nav>
+        <div className="top-actions">
+          <button className="is-accent" onClick={() => setOverlay("gallery")}>Famous what-ifs</button>
+          <button onClick={() => setOverlay("about")}>How it works</button>
+        </div>
         {race && (
           <div className="race-title">
             <h1>{race.name}</h1>
@@ -278,6 +310,8 @@ export function App() {
         )}
       </header>
 
+      {overlay === "gallery" && <Gallery onOpen={openCard} onClose={() => setOverlay(null)} />}
+      {overlay === "about" && <About onClose={() => setOverlay(null)} />}
       {error && <div className="notice notice-error">{error}</div>}
       {!view && !error && <div className="notice">Loading race data…</div>}
 

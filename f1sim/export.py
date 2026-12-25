@@ -67,6 +67,10 @@ def export_race(season: int, round_: int, out_dir: Path = OUT_DIR, race: RaceDat
     doc = race_json(race)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{race.id}.json"
+    if path.exists():  # keep the pit-lane path added by `f1sim pitlane`
+        lane = json.loads(path.read_text())["track"].get("pit_lane")
+        if lane:
+            doc["track"]["pit_lane"] = lane
     path.write_text(json.dumps(doc, separators=(",", ":")))
     index_path = out_dir / "index.json"
     index = json.loads(index_path.read_text()) if index_path.exists() else []

@@ -47,7 +47,7 @@ describe("noise-free parity with f1sim", () => {
   const { cases } = read("./__fixtures__/deterministic.json") as { cases: DetCase[] };
   it("covers every exported race", () => {
     const index = read("../../public/data/races/index.json") as { id: string }[];
-    expect(index.length).toBe(10);
+    expect(index.length).toBe(14);
     for (const e of index) expect(cases.some((c) => c.race === e.id && !c.driver && c.from_lap === 0)).toBe(true);
   });
   it.each(cases.map((c) => [c.name, c] as const))("%s: lap times within 1e-6 s, identical order", (_, c) => {

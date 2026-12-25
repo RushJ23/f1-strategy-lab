@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { parseIndex, parseRace } from "../lib/data";
 import { decodeShare, encodeShare, fromLapLimit, movePit, toDraft, toStints, validateStrategy } from "../lib/strategy";
 import { makeBuffers, prepare, randomSchedule, runOne } from "./engine";
@@ -94,6 +94,9 @@ describe("what-if semantics", () => {
 });
 
 // The whole path the UI takes, for every exported race: edit, validate, share, simulate, ghost.
+let checkedLapped = 0;
+afterAll(() => expect(checkedLapped).toBeGreaterThan(5));
+
 describe.each(races.map((r) => [r.id, r] as const))("edit and run end to end: %s", (_, race) => {
   const driver = race.drivers.find((d) => d.finish === 1)!;
   const actual = driver.actual_strategy.stints;
@@ -116,18 +119,49 @@ describe.each(races.map((r) => [r.id, r] as const))("edit and run end to end: %s
       expect(arm.counts).toHaveLength(race.drivers.length);
       expect(sum(arm.counts)).toBe(150);
       expect(arm.meanPos).toBeGreaterThanOrEqual(1);
-      expect(arm.meanPos).toBeLessThan(8); // the real winner stays near the front
     }
+    expect(res.actual.meanPos).toBeLessThan(8); // on the real strategy the real winner stays near the front
     expect(res.pBetter + res.pWorse).toBeLessThanOrEqual(1);
-    expect(Math.abs(res.timeDelta!.mean)).toBeLessThan(40);
-    // ghost: a full-distance trace that is the real race up to the start lap
-    const { laps, position } = res.ghost;
-    expect(laps).toHaveLength(race.total_laps);
+    expect(Math.abs(res.timeDelta!.mean)).toBeLessThan(90); // missing a safety-car stop costs most of a pit stop
+    // ghost: the real car up to the start lap, then the real laps shifted by the paired difference
+    const { laps, position, delta } = res.ghost;
+    expect(laps).toHaveLength(driver.laps.length);
     expect(laps.slice(0, fromLap).map((l) => l.time_s)).toEqual(driver.laps.slice(0, fromLap).map((l) => l.time_s));
     expect(laps.every((l) => Number.isFinite(l.time_s) && l.time_s > 40 && l.time_s < 400)).toBe(true);
     expect(laps[laps.length - 1].position).toBe(position);
     expect(laps.filter((l) => l.pit_in).map((l) => l.lap)).toEqual(res.stints.slice(0, -1).map((s) => s.end_lap));
-    expect(res.whatif.counts[position - 1]).toBeGreaterThan(0);
+    // its final gap to the real car is the median paired race-time difference shown in the panel
+    expect(sum(laps.map((l) => l.time_s)) - sum(driver.laps.map((l) => l.time_s))).toBeCloseTo(delta, 6);
+    expect(delta).toBeCloseTo(res.timeDelta!.median, 9);
+    expect(delta).toBeGreaterThanOrEqual(res.timeDelta!.p10);
+    expect(delta).toBeLessThanOrEqual(res.timeDelta!.p90);
+  });
+
+  it("a lapped finisher's ghost gap is the panel's race time, measured over the laps it really ran", () => {
+    const lapped = race.drivers.filter((d) => d.finish !== null && d.laps.length < race.total_laps && d.actual_strategy.stints.length > 1);
+    for (const d of lapped.slice(0, 3)) {
+      const real = d.actual_strategy.stints;
+      const stop = Math.min(real[0].end_lap + 4, (real[1]?.end_lap ?? d.laps.length) - 2);
+      if (stop <= real[0].end_lap) continue;
+      const moved = movePit(toDraft(real), 0, stop);
+      if (validateStrategy(moved, race).length) continue;
+      const fromLap = Math.min(fromLapLimit(moved, real, race.total_laps), historyLimit(race));
+      const res = runWhatIf(race, { driver: d.code, stints: toStints(moved, real, race.total_laps), sc: "actual", fromLap, runs: 200, seed: 1 });
+      if (!res.timeDelta) continue;
+      const { laps, delta } = res.ghost;
+      expect(laps).toHaveLength(d.laps.length);
+      expect(sum(laps.map((l) => l.time_s)) - sum(d.laps.map((l) => l.time_s))).toBeCloseTo(delta, 6);
+      expect(delta).toBeCloseTo(res.timeDelta.median, 9);
+      checkedLapped++;
+    }
+  });
+
+  it.each([0, 10])("an unchanged strategy from lap %i gives a ghost that is the real car exactly", (fromLap) => {
+    for (const d of race.drivers.filter((x) => x.laps.length > 0)) {
+      const res = runWhatIf(race, { driver: d.code, stints: d.actual_strategy.stints, sc: "random", fromLap, runs: 6, seed: 3 });
+      expect(res.ghost.laps.map((l) => l.time_s)).toEqual(d.laps.map((l) => l.time_s));
+      expect(res.ghost.delta).toBe(0);
+    }
   });
 
   it("simulates every driver from the grid", () => {

@@ -40,6 +40,14 @@
   "date": "2023-07-23"
  },
  {
+  "id": "2023-15-singapore",
+  "season": 2023,
+  "round": 15,
+  "name": "Singapore Grand Prix",
+  "country": "Singapore",
+  "date": "2023-09-17"
+ },
+ {
   "id": "2023-22-abu-dhabi",
   "season": 2023,
   "round": 22,
@@ -56,6 +64,14 @@
   "date": "2024-03-02"
  },
  {
+  "id": "2024-06-miami",
+  "season": 2024,
+  "round": 6,
+  "name": "Miami Grand Prix",
+  "country": "USA",
+  "date": "2024-05-05"
+ },
+ {
   "id": "2024-10-spanish",
   "season": 2024,
   "round": 10,
@@ -70,6 +86,22 @@
   "name": "Austrian Grand Prix",
   "country": "Austria",
   "date": "2024-06-30"
+ },
+ {
+  "id": "2024-13-hungarian",
+  "season": 2024,
+  "round": 13,
+  "name": "Hungarian Grand Prix",
+  "country": "Hungary",
+  "date": "2024-07-21"
+ },
+ {
+  "id": "2024-16-italian",
+  "season": 2024,
+  "round": 16,
+  "name": "Italian Grand Prix",
+  "country": "Italy",
+  "date": "2024-09-01"
  },
  {
   "id": "2024-20-mexico-city",
