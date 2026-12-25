@@ -147,20 +147,27 @@ export function App() {
     if (shareKey && location.hash.slice(1) !== shareKey) history.replaceState(null, "", `#${shareKey}`);
   }, [shareKey]);
 
+  /** Load a what-if from link state: in the open race, or after switching to its race. */
+  const openShare = useCallback(
+    (share: Partial<ShareState>) => {
+      if (race && share.race === race.id) show(race, share);
+      else if (index.some((e) => e.id === share.race)) {
+        pending.current = share;
+        setRaceId(share.race!);
+      }
+    },
+    [race, index, show],
+  );
+
   // A link pasted or edited in the address bar of the open app.
   useEffect(() => {
     const onHash = () => {
       const share = decodeShare(location.hash);
-      if (!share.race || location.hash.slice(1) === shareKey) return;
-      if (race && share.race === race.id) show(race, share);
-      else if (index.some((e) => e.id === share.race)) {
-        pending.current = share;
-        setRaceId(share.race);
-      }
+      if (share.race && location.hash.slice(1) !== shareKey) openShare(share);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, [race, index, shareKey, show]);
+  }, [shareKey, openShare]);
 
   const run = useCallback(() => {
     if (!race || !selected || !shareKey || errors.length) return;
@@ -202,7 +209,7 @@ export function App() {
   }, [ghost, whatIf, entry, clock]);
   const openCard = (link: string) => {
     setOverlay(null);
-    location.hash = `${link}&play=1`;
+    openShare({ ...decodeShare(link), play: true });
   };
 
   // A ghost slower than the whole field finishes after the real race does.
