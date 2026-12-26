@@ -60,3 +60,6 @@ Classified finishers only (exclude DNFs from scoring; DNFs are kept in the sim a
   no leakage found; one blocking bug (an empty SC schedule replays the real SCs) sent back for a fix.
 - 2026-12-25: GitHub Pages enabled (workflow build). Live: https://rushj23.github.io/f1-strategy-lab/ (site is public; repo stays private).
 - 2026-12-25: v1 live. 14 races, 7 gallery what-ifs. Known gaps: rivals don't react, no browser e2e in CI, demo.mp4 is a choppy rough cut.
+- 2026-12-26 (QA): GitHub Pages is off (repo private); README/RESUME no longer link to the dead live URL. Counts refreshed
+  from a clean clone: 21 races, 302 vitest + 55 pytest, build green. `web/index.html` canonical/og URLs still name the
+  old Pages site; harmless while undeployed, update them if a deploy target is chosen.

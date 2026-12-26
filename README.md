@@ -1,12 +1,12 @@
 # F1 Strategy Lab
 
 [![CI](https://github.com/RushJ23/f1-strategy-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/RushJ23/f1-strategy-lab/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/live-rushj23.github.io%2Ff1--strategy--lab-ff3b4e)](https://rushj23.github.io/f1-strategy-lab/)
 
 **What if they had pitted differently?** Pick a real F1 race, change one driver's strategy, re-simulate the race
 1,000 times in your browser, and watch a ghost car run the alternative against the real one.
 
-**Live: https://rushj23.github.io/f1-strategy-lab/**
+Runs entirely in the browser with no backend: `cd web && npm ci && npm run dev`, then open http://localhost:5173
+(see [Run locally](#run-locally)). There is no public deploy while the repository is private.
 
 ![Pick a famous what-if, watch the ghost car diverge from the real one, read the Monte Carlo result](docs/media/hero.gif)
 
@@ -20,8 +20,8 @@
 - **Ghost car**: the real car's lap times plus what the strategy change did, lap by lap, in the median run. It sits
   on the real car until the strategies diverge, and its final gap is the race-time difference in the results panel.
   It is ranked against the real cars in the timing tower.
-- **Share links**: race, driver, strategy, options and seed live in the URL hash, so a link reproduces the numbers, e.g.
-  [Norris stops after Piastri, Hungary 2023](https://rushj23.github.io/f1-strategy-lab/#r=2023-11-hungarian&d=NOR&s=M1.H20.M45&from=16&sc=actual&n=1000&seed=1).
+- **Share links**: race, driver, strategy, options and seed live in the URL hash, so a link reproduces the numbers, e.g. Norris stops after Piastri, Hungary 2023:
+  `http://localhost:5173/#r=2023-11-hungarian&d=NOR&s=M1.H20.M45&from=16&sc=actual&n=1000&seed=1`.
 
 | Famous what-ifs | A what-if at the flag |
 |---|---|
@@ -43,7 +43,7 @@ f1sim fixtures: golden outputs ──> vitest parity tests                P(gain
 3. **Simulate** (`f1sim/sim.py`, specified in [docs/SIM_SPEC.md](docs/SIM_SPEC.md)): all cars lap by lap, interacting
    through traffic, passes, pit stops and safety-car queues.
 4. **Port** (`web/src/sim/`): the same algorithm in TypeScript with a seeded RNG. Python stays the source of truth:
-   vitest checks the port against Python golden outputs for all 17 races (noise-free lap times within 1e-6 s and
+   vitest checks the port against Python golden outputs for all 21 races (noise-free lap times within 1e-6 s and
    identical order; 2,000-run Monte Carlo means within 0.15 places).
 5. **App** (`web/`): static Vite + React, no backend. Each race file carries its fitted model, so the browser needs
    nothing else. A what-if for a 70-lap, 20-car race (2 x 1,000 runs) takes about 0.45 s in Chrome, roughly 4,400
@@ -134,8 +134,9 @@ Any race from 2023 on (OpenF1 has no earlier data) can be added in one step. Thr
 3. **Without a terminal:** on GitHub, Actions -> "Add race" -> Run workflow. Leave both inputs empty for the latest
    race, or give a season and a round. The workflow runs `f1sim add`, runs all the tests and opens a pull request
    with the race and its fit badge in the description; merging the PR adds the race. It also runs every Monday and
-   adds the latest race if the app does not have it yet. One-time setup: Settings -> Actions -> General -> Workflow
-   permissions -> tick "Allow GitHub Actions to create and approve pull requests".
+   adds the latest race if the app does not have it yet. **One-time setup (repository owner):** Settings -> Actions -> General -> Workflow
+   permissions -> tick "Allow GitHub Actions to create and approve pull requests". Without it the workflow
+   fetches and tests the race but fails at the "open pull request" step.
 
 `add` fetches the race (OpenF1 + Jolpica, cached under `.cache/`), checks the race conditions below, fits the model,
 replays the real race to score the fit, traces the pit lane, and then writes `web/public/data/races/<id>.json`,
