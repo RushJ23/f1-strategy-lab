@@ -9,7 +9,7 @@ Rough cut: [media/demo.mp4](media/demo.mp4) (1280x800, 20 s, recorded from the p
 | 3.2-7.5 s | Card clicked: Italian GP loads at lap 37, ghost and real car on the same spot, ghost gap +0.000 s | What if he had stayed out? Same race, one stop | Playback starts by itself at 30x. |
 | 7.5-12.0 s | Real Piastri pits on lap 38; the orange ghost stays out and pulls ahead; timing tower shows the ghost row at P1 and the gap growing in green | Ghost = real car + the strategy difference | The moment the ghost leaves the real car is the key frame. Hold it. |
 | 12.0-17.0 s | Chequered flag; results panel outlined: histogram, "What-if is better", P1.8 -> P1.0, race time -9.0 s | 1,000 simulated races: wins 100%, 9 s faster | Final ghost gap (-9.038 s) equals the panel's race time. |
-| 17.0-20.0 s | End card on the app's dark background | STRATEGY LAB / Re-run real F1 races with a different strategy / Validated on real races: median error 1 place / rushj23.github.io/f1-strategy-lab | Hold 3 s so the URL can be read. |
+| 17.0-20.0 s | End card on the app's dark background | STRATEGY LAB / Re-run real F1 races with a different strategy / Validated on real races: median error 1 place / github.com/RushJ23/f1-strategy-lab | Hold 3 s so the URL can be read. |
 
 Overlays: one caption at a time, white on near-black with the red accent border, bottom centre, above the timeline.
 No voice-over; the clip must work muted.
