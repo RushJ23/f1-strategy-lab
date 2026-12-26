@@ -5,8 +5,8 @@
 **What if they had pitted differently?** Pick a real F1 race, change one driver's strategy, re-simulate the race
 1,000 times in your browser, and watch a ghost car run the alternative against the real one.
 
-Runs entirely in the browser with no backend: `cd web && npm ci && npm run dev`, then open http://localhost:5173
-(see [Run locally](#run-locally)). There is no public deploy while the repository is private.
+**Live demo: https://rushj23.github.io/f1-strategy-lab/**. Runs entirely in the browser with no backend
+(or locally, see [Run locally](#run-locally)).
 
 ![Pick a famous what-if, watch the ghost car diverge from the real one, read the Monte Carlo result](docs/media/hero.gif)
 
@@ -21,7 +21,7 @@ Runs entirely in the browser with no backend: `cd web && npm ci && npm run dev`,
   on the real car until the strategies diverge, and its final gap is the race-time difference in the results panel.
   It is ranked against the real cars in the timing tower.
 - **Share links**: race, driver, strategy, options and seed live in the URL hash, so a link reproduces the numbers, e.g. Norris stops after Piastri, Hungary 2023:
-  `http://localhost:5173/#r=2023-11-hungarian&d=NOR&s=M1.H20.M45&from=16&sc=actual&n=1000&seed=1`.
+  `https://rushj23.github.io/f1-strategy-lab/#r=2023-11-hungarian&d=NOR&s=M1.H20.M45&from=16&sc=actual&n=1000&seed=1`.
 
 | Famous what-ifs | A what-if at the flag |
 |---|---|
@@ -198,7 +198,7 @@ replay has them, but a what-if cannot remove them), and damage or car problems t
 The race files in `web/public/data/races/` are written by `f1sim add` (schema: [docs/INTERFACE.md](docs/INTERFACE.md)).
 21 dry races from 2023-2026 are included. `f1sim export` and `f1sim pitlane` are the older separate steps; they
 still work but write no fit badge and run no condition checks.
-GitHub Pages is switched off while the repository is private; `.github/workflows/pages.yml` is unchanged and unused.
+`.github/workflows/pages.yml` deploys the web app to GitHub Pages (https://rushj23.github.io/f1-strategy-lab/).
 Assets, race data and the simulator worker are resolved relative to the page, so a build works at a site root and
 under a subpath.
 
